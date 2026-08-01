@@ -142,7 +142,7 @@ export function WaveField({
     <mesh
       ref={meshRef}
       visible={index === 0}
-      position={[0, 0, -index * 0.01]}
+      position={[0, 0, 0]}
       renderOrder={index}
       scale={[viewport.width / 2, viewport.height / 2, 1]}
     >

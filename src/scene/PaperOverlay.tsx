@@ -101,7 +101,7 @@ export function PaperOverlay({ scrollState }: PaperOverlayProps) {
     <mesh
       position={[0, 0, 0.28]}
       renderOrder={1000}
-      scale={[viewport.width / 2, viewport.height / 2, 1]}
+      scale={[viewport.width * 0.56, viewport.height * 0.56, 1]}
     >
       <planeGeometry args={[2, 2]} />
       <shaderMaterial
