@@ -9,6 +9,10 @@ import { WebGLFallback } from './ui/WebGLFallback';
 
 export default function App() {
   const slideIds = useMemo(() => slides.map((slide) => slide.id), []);
+  const maxDpr =
+    typeof window === 'undefined'
+      ? 1
+      : Math.min(window.devicePixelRatio || 1, 1.75);
   const {
     activeIndex,
     getSectionRef,
@@ -25,8 +29,8 @@ export default function App() {
       <div className="portfolio-canvas" aria-label="Animated ocean illustrations">
         <Canvas
           camera={{ position: [0, 0, 5], fov: 45 }}
-          dpr={[1, 2]}
-          gl={{ alpha: true, antialias: true }}
+          dpr={[1, maxDpr]}
+          gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
           fallback={<WebGLFallback />}
         >
           <PortfolioScene slides={slides} scrollState={scrollState} />

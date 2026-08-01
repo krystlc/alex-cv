@@ -1,6 +1,7 @@
 import type { SlideDefinition } from '../content/slides';
 import type { PortfolioScrollState } from '../hooks/usePortfolioScroll';
 import { OutlineElement } from './OutlineElement';
+import { PaperOverlay } from './PaperOverlay';
 import { WaveField } from './WaveField';
 
 type PortfolioSceneProps = {
@@ -29,6 +30,7 @@ export function PortfolioScene({ slides, scrollState }: PortfolioSceneProps) {
           ))}
         </group>
       ))}
+      <PaperOverlay scrollState={scrollState} />
     </group>
   );
 }

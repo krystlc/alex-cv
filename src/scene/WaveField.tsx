@@ -70,6 +70,7 @@ type WaveFieldProps = {
 
 export function WaveField({ index, palette, scrollState }: WaveFieldProps) {
   const { viewport } = useThree();
+  const meshRef = useRef<THREE.Mesh>(null);
   const materialRef = useRef<THREE.ShaderMaterial>(null);
   const reducedMotion = useMemo(
     () =>
@@ -104,6 +105,11 @@ export function WaveField({ index, palette, scrollState }: WaveFieldProps) {
     const currentState = scrollState.current;
     const targetOpacity = currentState.sectionVisibility[index] ?? 0;
     const targetProgress = currentState.sectionProgress[index] ?? 0;
+    const isFading = material.uniforms.uOpacity.value > 0.002;
+
+    if (meshRef.current) {
+      meshRef.current.visible = targetOpacity > 0.002 || isFading;
+    }
 
     material.uniforms.uTime.value = reducedMotion ? 0 : state.clock.elapsedTime;
     material.uniforms.uProgress.value = targetProgress;
@@ -117,6 +123,8 @@ export function WaveField({ index, palette, scrollState }: WaveFieldProps) {
 
   return (
     <mesh
+      ref={meshRef}
+      visible={index === 0}
       position={[0, 0, -index * 0.01]}
       renderOrder={index}
       scale={[viewport.width / 2, viewport.height / 2, 1]}

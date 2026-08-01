@@ -37,6 +37,7 @@ export type SlideLayer = {
   rotation?: number;
   skew?: number;
   depth?: number;
+  occlusion?: number;
   flip?: boolean;
 };
 
