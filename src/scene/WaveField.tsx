@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import type { Palette, WaveConfig } from '../content/slides';
+import type { WaveLayerConfig } from '../content/slides';
 import type { PortfolioScrollState } from '../hooks/usePortfolioScroll';
 import waveFunctions from '../shaders/waveFunctions.glsl?raw';
 import { createWaveUniforms } from './waveUniforms';
@@ -25,12 +25,20 @@ const fragmentShader = /* glsl */ `
   uniform float uLineThickness;
   uniform float uLineOpacity;
   uniform float uJitter;
+  uniform float uEdgeOpacity;
   uniform float uSeed;
   uniform float uPatternCount;
   uniform float uPatternType[4];
   uniform vec2 uPatternOrigin[4];
   uniform vec2 uPatternDirection[4];
   uniform vec4 uPatternParams[4];
+  uniform float uMaskType;
+  uniform vec2 uMaskOrigin;
+  uniform vec2 uMaskSize;
+  uniform vec2 uMaskDirection;
+  uniform float uMaskWidth;
+  uniform float uMaskFeather;
+  uniform float uMaskSide;
   uniform float uOpacity;
   uniform vec2 uViewport;
   uniform vec3 uWater;
@@ -73,21 +81,27 @@ const fragmentShader = /* glsl */ `
     float grain = hash(floor(vUv * vec2(420.0, 260.0)) + uSeed);
     color += (grain - 0.5) * 0.018;
 
-    gl_FragColor = vec4(color, uOpacity);
+    float coverage = calculateWaveCoverage(point);
+    float edge = calculateWaveEdge(point);
+    color = mix(color, uInk, edge * uEdgeOpacity);
+
+    gl_FragColor = vec4(color, uOpacity * max(coverage, edge * 0.68));
   }
 `;
 
 type WaveFieldProps = {
-  index: number;
-  palette: Palette;
-  waves: WaveConfig;
+  slideIndex: number;
+  layerIndex: number;
+  renderOrder: number;
+  wave: WaveLayerConfig;
   scrollState: { current: PortfolioScrollState };
 };
 
 export function WaveField({
-  index,
-  palette,
-  waves,
+  slideIndex,
+  layerIndex,
+  renderOrder,
+  wave,
   scrollState,
 }: WaveFieldProps) {
   const { viewport } = useThree();
@@ -101,14 +115,14 @@ export function WaveField({
   );
   const uniforms = useMemo(
     () => ({
-      ...createWaveUniforms(waves, index * 1.731),
-      uOpacity: { value: index === 0 ? 1 : 0 },
-      uWater: { value: new THREE.Color(palette.water) },
-      uFoam: { value: new THREE.Color(palette.foam) },
-      uInk: { value: new THREE.Color(palette.ink) },
-      uAccent: { value: new THREE.Color(palette.accent) },
+      ...createWaveUniforms(wave, slideIndex * 1.731 + layerIndex * 0.413),
+      uOpacity: { value: slideIndex === 0 ? wave.opacity : 0 },
+      uWater: { value: new THREE.Color(wave.palette.fill) },
+      uFoam: { value: new THREE.Color(wave.palette.fill) },
+      uInk: { value: new THREE.Color(wave.palette.line) },
+      uAccent: { value: new THREE.Color(wave.palette.accent ?? wave.palette.fill) },
     }),
-    [index, palette, waves],
+    [layerIndex, slideIndex, wave],
   );
 
   useFrame((state, delta) => {
@@ -119,8 +133,9 @@ export function WaveField({
     }
 
     const currentState = scrollState.current;
-    const targetOpacity = currentState.sectionVisibility[index] ?? 0;
-    const targetProgress = currentState.sectionProgress[index] ?? 0;
+    const targetOpacity =
+      (currentState.sectionVisibility[slideIndex] ?? 0) * wave.opacity;
+    const targetProgress = currentState.sectionProgress[slideIndex] ?? 0;
     const isFading = material.uniforms.uOpacity.value > 0.002;
 
     if (meshRef.current) {
@@ -141,9 +156,9 @@ export function WaveField({
   return (
     <mesh
       ref={meshRef}
-      visible={index === 0}
+      visible={slideIndex === 0}
       position={[0, 0, 0]}
-      renderOrder={index}
+      renderOrder={renderOrder}
       scale={[viewport.width / 2, viewport.height / 2, 1]}
     >
       <planeGeometry args={[2, 2]} />

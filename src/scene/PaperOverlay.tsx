@@ -80,7 +80,7 @@ export function PaperOverlay({ scrollState }: PaperOverlayProps) {
     () => ({
       uTime: { value: 0 },
       uScroll: { value: 0 },
-      uOpacity: { value: 0.14 },
+      uOpacity: { value: 0.08 },
       uPaper: { value: new THREE.Color('#f3e5c1') },
     }),
     [],

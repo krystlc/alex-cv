@@ -5,17 +5,19 @@ import type {
   LayerKind,
   Palette,
   SlideLayer,
-  WaveConfig,
+  WaveLayerConfig,
 } from '../content/slides';
 import type { PortfolioScrollState } from '../hooks/usePortfolioScroll';
 import waveFunctions from '../shaders/waveFunctions.glsl?raw';
 import { createWaveUniforms } from './waveUniforms';
+import { displacePoint } from './waveMotion';
 
 type OutlineElementProps = {
   index: number;
   layer: SlideLayer;
   palette: Palette;
-  waves: WaveConfig;
+  wave: WaveLayerConfig;
+  currentWave: WaveLayerConfig;
   scrollState: { current: PortfolioScrollState };
 };
 
@@ -41,6 +43,13 @@ const inkVertexShader = /* glsl */ `
   uniform vec2 uPatternOrigin[4];
   uniform vec2 uPatternDirection[4];
   uniform vec4 uPatternParams[4];
+  uniform float uMaskType;
+  uniform vec2 uMaskOrigin;
+  uniform vec2 uMaskSize;
+  uniform vec2 uMaskDirection;
+  uniform float uMaskWidth;
+  uniform float uMaskFeather;
+  uniform float uMaskSide;
   uniform vec2 uViewport;
 
   ${waveFunctions}
@@ -75,6 +84,13 @@ const inkFragmentShader = /* glsl */ `
   uniform vec2 uPatternOrigin[4];
   uniform vec2 uPatternDirection[4];
   uniform vec4 uPatternParams[4];
+  uniform float uMaskType;
+  uniform vec2 uMaskOrigin;
+  uniform vec2 uMaskSize;
+  uniform vec2 uMaskDirection;
+  uniform float uMaskWidth;
+  uniform float uMaskFeather;
+  uniform float uMaskSide;
   uniform float uOpacity;
   uniform float uOcclusionStrength;
   uniform vec2 uViewport;
@@ -94,7 +110,8 @@ const inkFragmentShader = /* glsl */ `
       uLineThickness,
       abs(contour)
     );
-    float visibility = 1.0 - lineMask * uOcclusionStrength;
+    float coverage = calculateWaveCoverage(point);
+    float visibility = 1.0 - lineMask * uOcclusionStrength * coverage;
     float paperVariation = sin(vWorldPosition.x * 37.0 + vWorldPosition.y * 19.0) * 0.012;
     vec3 color = uColor + paperVariation;
 
@@ -104,12 +121,12 @@ const inkFragmentShader = /* glsl */ `
 
 function createInkUniforms(
   color: string,
-  waves: WaveConfig,
+  wave: WaveLayerConfig,
   seed: number,
   occlusionStrength: number,
 ) {
   return {
-    ...createWaveUniforms(waves, seed),
+    ...createWaveUniforms(wave, seed),
     uDistortion: { value: 0.12 },
     uOpacity: { value: 0 },
     uOcclusionStrength: { value: occlusionStrength },
@@ -380,7 +397,8 @@ export function OutlineElement({
   index,
   layer,
   palette,
-  waves,
+  wave,
+  currentWave,
   scrollState,
 }: OutlineElementProps) {
   const { viewport } = useThree();
@@ -405,21 +423,21 @@ export function OutlineElement({
     () =>
       createInkUniforms(
         palette.accent,
-        waves,
+        wave,
         index * 1.731,
         occlusionStrength,
       ),
-    [index, occlusionStrength, palette, waves],
+    [index, occlusionStrength, palette, wave],
   );
   const outlineUniforms = useMemo(
     () =>
       createInkUniforms(
         palette.ink,
-        waves,
+        wave,
         index * 1.731,
         occlusionStrength,
       ),
-    [index, occlusionStrength, palette, waves],
+    [index, occlusionStrength, palette, wave],
   );
 
   useEffect(() => {
@@ -465,6 +483,13 @@ export function OutlineElement({
       1,
     );
     const sway = Math.sin(time * speed + phase);
+    const currentDisplacement = displacePoint(
+      layer.position,
+      currentWave,
+      time,
+      index * 2.41,
+    );
+    const currentParallax = currentWave.motion?.parallax ?? 0.65;
 
     group.visible = visibility > 0.002 || isFading;
 
@@ -475,10 +500,13 @@ export function OutlineElement({
     });
 
     group.position.x =
-      layer.position[0] * positionScale + sway * drift * positionScale;
+      layer.position[0] * positionScale +
+      sway * drift * positionScale +
+      currentDisplacement[0] * currentParallax * positionScale;
     group.position.y =
       layer.position[1] +
-      Math.cos(time * speed * 0.7 + phase) * drift * 0.3;
+      Math.cos(time * speed * 0.7 + phase) * drift * 0.3 +
+      currentDisplacement[1] * currentParallax;
     group.position.z = layer.depth ?? 0.16;
     group.rotation.z = (layer.rotation ?? 0) + sway * 0.035;
     group.scale.set(

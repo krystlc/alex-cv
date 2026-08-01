@@ -90,6 +90,53 @@ float waveJitter(vec2 point, float time) {
   return broad * 0.65 + medium * 0.35;
 }
 
+float calculateWaveCoverage(vec2 point) {
+  if (uMaskType < 0.5) {
+    return 1.0;
+  }
+
+  if (uMaskType < 1.5) {
+    vec2 ellipsePoint = (point - uMaskOrigin) / max(uMaskSize, vec2(0.001));
+    float distanceToOrigin = length(ellipsePoint);
+    return 1.0 - smoothstep(1.0 - uMaskFeather, 1.0, distanceToOrigin);
+  }
+
+  if (uMaskType < 2.5) {
+    vec2 perpendicular = vec2(-uMaskDirection.y, uMaskDirection.x);
+    float distanceToBand = abs(dot(point - uMaskOrigin, perpendicular));
+    return 1.0 - smoothstep(
+      uMaskWidth,
+      uMaskWidth + uMaskFeather,
+      distanceToBand
+    );
+  }
+
+  if (uMaskSide < 0.5) {
+    return 1.0 - smoothstep(-1.0, -1.0 + uMaskFeather, point.x);
+  }
+
+  if (uMaskSide < 1.5) {
+    return smoothstep(1.0 - uMaskFeather, 1.0, point.x);
+  }
+
+  if (uMaskSide < 2.5) {
+    return smoothstep(1.0 - uMaskFeather, 1.0, point.y);
+  }
+
+  return 1.0 - smoothstep(-1.0, -1.0 + uMaskFeather, point.y);
+}
+
+float calculateWaveEdge(vec2 point) {
+  if (uMaskType < 0.5) {
+    return 0.0;
+  }
+
+  float coverage = calculateWaveCoverage(point);
+  float boundary = 1.0 - abs(coverage * 2.0 - 1.0);
+
+  return smoothstep(0.08, 0.72, boundary);
+}
+
 float calculateWaveField(vec2 point, float time) {
   float field = 0.0;
   float totalStrength = 0.0;
