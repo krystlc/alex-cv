@@ -1,8 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+export type PortfolioScrollState = {
+  scrollTop: number;
+  maxScroll: number;
+  globalProgress: number;
+  activeIndex: number;
+  sectionProgress: number[];
+  sectionVisibility: number[];
+};
+
 type ScrollOptions = {
   ids: readonly string[];
 };
+
+function clamp(value: number, min = 0, max = 1) {
+  return Math.min(Math.max(value, min), max);
+}
 
 function getHashId() {
   if (typeof window === 'undefined') {
@@ -37,6 +50,14 @@ export function usePortfolioScroll({ ids }: ScrollOptions) {
   const initialIndex = useMemo(() => getInitialIndex(stableIds), [stableIds]);
   const sectionRefs = useRef<Array<HTMLElement | null>>([]);
   const activeIndexRef = useRef(initialIndex);
+  const scrollState = useRef<PortfolioScrollState>({
+    scrollTop: 0,
+    maxScroll: 0,
+    globalProgress: 0,
+    activeIndex: initialIndex,
+    sectionProgress: stableIds.map(() => 0),
+    sectionVisibility: stableIds.map((_, index) => (index === initialIndex ? 1 : 0)),
+  });
   const [activeIndex, setActiveIndex] = useState(initialIndex);
 
   const getSectionRef = useCallback((index: number) => {
@@ -46,7 +67,7 @@ export function usePortfolioScroll({ ids }: ScrollOptions) {
   }, []);
 
   const scrollToIndex = useCallback(
-    (index: number) => {
+    (index: number, behavior?: ScrollBehavior) => {
       const section = sectionRefs.current[index];
 
       if (!section) {
@@ -58,7 +79,7 @@ export function usePortfolioScroll({ ids }: ScrollOptions) {
       ).matches;
 
       section.scrollIntoView({
-        behavior: reducedMotion ? 'auto' : 'smooth',
+        behavior: behavior ?? (reducedMotion ? 'auto' : 'smooth'),
         block: 'start',
       });
     },
@@ -68,18 +89,37 @@ export function usePortfolioScroll({ ids }: ScrollOptions) {
   useEffect(() => {
     let frame = 0;
 
-    const updateActiveSection = () => {
+    const updateScrollState = () => {
       frame = 0;
 
-      const marker = window.scrollY + window.innerHeight * 0.35;
+      const scrollTop = window.scrollY;
+      const viewportHeight = window.innerHeight;
+      const documentHeight = document.documentElement.scrollHeight;
+      const maxScroll = Math.max(documentHeight - viewportHeight, 0);
+      const marker = scrollTop + viewportHeight * 0.35;
+      const sectionProgress: number[] = [];
+      const sectionVisibility: number[] = [];
       let nextIndex = 0;
 
       sectionRefs.current.forEach((section, index) => {
         if (!section) {
+          sectionProgress[index] = 0;
+          sectionVisibility[index] = 0;
           return;
         }
 
-        const sectionTop = section.getBoundingClientRect().top + window.scrollY;
+        const sectionTop = section.getBoundingClientRect().top + scrollTop;
+        const sectionHeight = Math.max(section.offsetHeight, 1);
+        const sectionBottom = sectionTop + sectionHeight;
+        const visibleTop = Math.max(scrollTop, sectionTop);
+        const visibleBottom = Math.min(scrollTop + viewportHeight, sectionBottom);
+        const visibleHeight = Math.max(visibleBottom - visibleTop, 0);
+        const visibilityHeight = Math.min(sectionHeight, viewportHeight);
+
+        sectionProgress[index] = clamp(
+          (scrollTop - sectionTop) / sectionHeight,
+        );
+        sectionVisibility[index] = clamp(visibleHeight / visibilityHeight);
 
         if (marker >= sectionTop) {
           nextIndex = index;
@@ -87,6 +127,15 @@ export function usePortfolioScroll({ ids }: ScrollOptions) {
       });
 
       const nextId = stableIds[nextIndex];
+
+      scrollState.current = {
+        scrollTop,
+        maxScroll,
+        globalProgress: maxScroll === 0 ? 0 : scrollTop / maxScroll,
+        activeIndex: nextIndex,
+        sectionProgress,
+        sectionVisibility,
+      };
 
       if (!nextId) {
         return;
@@ -104,7 +153,7 @@ export function usePortfolioScroll({ ids }: ScrollOptions) {
 
     const scheduleUpdate = () => {
       if (frame === 0) {
-        frame = window.requestAnimationFrame(updateActiveSection);
+        frame = window.requestAnimationFrame(updateScrollState);
       }
     };
 
@@ -120,11 +169,14 @@ export function usePortfolioScroll({ ids }: ScrollOptions) {
       scrollToIndex(hashIndex);
     };
 
-    const resizeObserver = new ResizeObserver(scheduleUpdate);
+    const resizeObserver =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(scheduleUpdate);
 
     sectionRefs.current.forEach((section) => {
       if (section) {
-        resizeObserver.observe(section);
+        resizeObserver?.observe(section);
       }
     });
 
@@ -136,10 +188,10 @@ export function usePortfolioScroll({ ids }: ScrollOptions) {
       const initialHashIndex = stableIds.indexOf(getHashId());
 
       if (initialHashIndex >= 0) {
-        scrollToIndex(initialHashIndex);
+        scrollToIndex(initialHashIndex, 'auto');
       }
 
-      updateActiveSection();
+      updateScrollState();
     });
 
     return () => {
@@ -149,7 +201,7 @@ export function usePortfolioScroll({ ids }: ScrollOptions) {
         window.cancelAnimationFrame(frame);
       }
 
-      resizeObserver.disconnect();
+      resizeObserver?.disconnect();
       window.removeEventListener('scroll', scheduleUpdate);
       window.removeEventListener('resize', scheduleUpdate);
       window.removeEventListener('hashchange', handleHashChange);
@@ -206,6 +258,7 @@ export function usePortfolioScroll({ ids }: ScrollOptions) {
     activeIndex,
     activeSlideId: stableIds[activeIndex] ?? null,
     getSectionRef,
+    scrollState,
     scrollToIndex,
   };
 }

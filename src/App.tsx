@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { slides } from './content/slides';
 import { usePortfolioScroll } from './hooks/usePortfolioScroll';
+import { PortfolioScene } from './scene/PortfolioScene';
 import { SlideNavigation } from './ui/SlideNavigation';
 import { SlideSection } from './ui/SlideSection';
 import { WebGLFallback } from './ui/WebGLFallback';
@@ -11,6 +12,7 @@ export default function App() {
   const {
     activeIndex,
     getSectionRef,
+    scrollState,
     scrollToIndex,
   } = usePortfolioScroll({ ids: slideIds });
 
@@ -26,7 +28,9 @@ export default function App() {
           dpr={[1, 2]}
           gl={{ alpha: true, antialias: true }}
           fallback={<WebGLFallback />}
-        />
+        >
+          <PortfolioScene slides={slides} scrollState={scrollState} />
+        </Canvas>
       </div>
 
       <SlideNavigation
