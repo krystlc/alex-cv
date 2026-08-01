@@ -33,7 +33,7 @@ export interface CurrentElementProps {
   outlineWidth?: number;
   /** Strength of the opaque upper silhouette outline. */
   outlineStrength?: number;
-  /** Contour displacement as a fraction of the cutout depth. */
+  /** Texture wave amplitude as a fraction of the viewport height. */
   lineAmplitude?: number;
   /** Strength of the secondary, hand-drawn contour distortion. */
   lineWobble?: number;
@@ -136,9 +136,10 @@ export function CurrentElement({
   const topY = -height / 2 + top * height;
   const bottomY = Math.min(-height / 2 - height * 0.08, topY - depth * height);
   const elementHeight = Math.max(topY - bottomY, 0.001);
-  const textureWaveAmplitude = amplitude * height;
+  const textureWaveAmplitude = (lineAmplitude ?? amplitude) * height;
   const edgeWaveAmplitude = edgeAmplitude * height;
-  const contourAmplitude = lineAmplitude ?? textureWaveAmplitude / elementHeight;
+  const lineSpacing = elementHeight / Math.max(lineCount, 1);
+  const outlineWorldWidth = outlineWidth * elementHeight;
 
   const geometry = useMemo(
     () => createWaveGeometry({ width, top: topY, bottom: bottomY, segments }),
@@ -150,15 +151,16 @@ export function CurrentElement({
       uBaseColor: { value: new THREE.Color(color) },
       uLineColor: { value: lineColor ? new THREE.Color(lineColor) : deriveLineColor(color) },
       uTime: { value: 0 },
+      uTopY: { value: topY },
       uFrequency: { value: frequency },
       uPhase: { value: phase },
       uSpeed: { value: speed },
       uWaveExponent: { value: waveExponent },
       uAmplitude: { value: edgeWaveAmplitude },
-      uLineCount: { value: lineCount },
+      uTextureAmplitude: { value: textureWaveAmplitude },
       uLineWidth: { value: lineWidth },
       uLineStrength: { value: lineStrength },
-      uLineAmplitude: { value: contourAmplitude },
+      uLineSpacing: { value: lineSpacing },
       uLineWobble: { value: lineWobble },
       uOutlineColor: {
         value: outlineColor
@@ -167,24 +169,25 @@ export function CurrentElement({
             ? new THREE.Color(lineColor)
             : deriveLineColor(color),
       },
-      uOutlineWidth: { value: outlineWidth },
+      uOutlineWidth: { value: outlineWorldWidth },
       uOutlineStrength: { value: outlineStrength },
     }),
     [
       color,
-      contourAmplitude,
       edgeWaveAmplitude,
+      lineSpacing,
       frequency,
       lineColor,
-      lineCount,
       lineStrength,
       lineWidth,
       lineWobble,
       outlineColor,
+      outlineWorldWidth,
       outlineStrength,
-      outlineWidth,
       phase,
       speed,
+      textureWaveAmplitude,
+      topY,
       waveExponent,
     ],
   );
