@@ -1,10 +1,28 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, type RefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
   currentFragmentShader,
   currentVertexShader,
 } from '../shaders/currentMaterial';
+
+export interface CurrentInteraction {
+  pointerX: number;
+  pointerY: number;
+  energy: number;
+  phase: number;
+  radius: number;
+  verticalRadius: number;
+}
+
+const IDLE_INTERACTION: CurrentInteraction = {
+  pointerX: 0.5,
+  pointerY: 0,
+  energy: 0,
+  phase: 0,
+  radius: 0.2,
+  verticalRadius: 1,
+};
 
 export interface CurrentElementProps {
   color: string;
@@ -37,6 +55,8 @@ export interface CurrentElementProps {
   lineAmplitude?: number;
   /** Strength of the secondary, hand-drawn contour distortion. */
   lineWobble?: number;
+  /** Shared pointer interaction ref supplied by the stage. */
+  interaction?: RefObject<CurrentInteraction | null>;
   rotation?: number;
   z?: number;
   segments?: number;
@@ -125,6 +145,7 @@ export function CurrentElement({
   outlineStrength = 0.95,
   lineAmplitude,
   lineWobble = 0.9,
+  interaction,
   rotation = 0,
   z = 0,
   segments = 96,
@@ -162,6 +183,12 @@ export function CurrentElement({
       uLineStrength: { value: lineStrength },
       uLineSpacing: { value: lineSpacing },
       uLineWobble: { value: lineWobble },
+      uPointerX: { value: IDLE_INTERACTION.pointerX },
+      uPointerY: { value: IDLE_INTERACTION.pointerY },
+      uInteractionEnergy: { value: IDLE_INTERACTION.energy },
+      uInteractionPhase: { value: IDLE_INTERACTION.phase },
+      uInteractionRadius: { value: IDLE_INTERACTION.radius },
+      uInteractionVerticalRadius: { value: IDLE_INTERACTION.verticalRadius },
       uOutlineColor: {
         value: outlineColor
           ? new THREE.Color(outlineColor)
@@ -194,7 +221,15 @@ export function CurrentElement({
 
   useFrame(({ clock }) => {
     if (material.current) {
-      material.current.uniforms.uTime.value = clock.getElapsedTime();
+      const uniforms = material.current.uniforms;
+      const interactionState = interaction?.current ?? IDLE_INTERACTION;
+      uniforms.uTime.value = clock.getElapsedTime();
+      uniforms.uPointerX.value = interactionState.pointerX;
+      uniforms.uPointerY.value = interactionState.pointerY;
+      uniforms.uInteractionEnergy.value = interactionState.energy;
+      uniforms.uInteractionPhase.value = interactionState.phase;
+      uniforms.uInteractionRadius.value = interactionState.radius;
+      uniforms.uInteractionVerticalRadius.value = interactionState.verticalRadius;
     }
   });
 

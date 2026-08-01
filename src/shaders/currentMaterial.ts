@@ -22,12 +22,19 @@ float currentWave(
 // translated copy of the silhouette instead of a separate texture pattern.
 float currentProfile(
   float x,
+  float topY,
   float time,
   float frequency,
   float phase,
   float speed,
   float exponent,
-  float wobble
+  float wobble,
+  float pointerX,
+  float pointerY,
+  float interactionEnergy,
+  float interactionPhase,
+  float interactionRadius,
+  float interactionVerticalRadius
 ) {
   float primary = currentWave(x, time, frequency, phase, speed, exponent);
   float longWave = currentWave(
@@ -47,7 +54,14 @@ float currentProfile(
     1.0
   );
 
-  return primary + wobble * (longWave * 0.2 + detailWave * 0.08);
+  float xDistance = (x - pointerX) / max(interactionRadius, 0.001);
+  float yDistance = (topY - pointerY) / max(interactionVerticalRadius, 0.001);
+  float epicenter = exp(-(xDistance * xDistance + yDistance * yDistance));
+  float cursorWave = sin(
+    xDistance * TAU * 1.7 - interactionPhase + time * 0.8
+  ) * epicenter * interactionEnergy * 0.65;
+
+  return primary + wobble * (longWave * 0.2 + detailWave * 0.08) + cursorWave;
 }
 `;
 
@@ -55,12 +69,19 @@ export const currentVertexShader = `
 precision highp float;
 
 uniform float uTime;
+uniform float uTopY;
 uniform float uFrequency;
 uniform float uPhase;
 uniform float uSpeed;
 uniform float uWaveExponent;
 uniform float uAmplitude;
 uniform float uLineWobble;
+uniform float uPointerX;
+uniform float uPointerY;
+uniform float uInteractionEnergy;
+uniform float uInteractionPhase;
+uniform float uInteractionRadius;
+uniform float uInteractionVerticalRadius;
 
 varying vec2 vUv;
 varying float vLocalY;
@@ -73,12 +94,19 @@ void main() {
   vec3 transformed = position;
   float edgeWave = currentProfile(
     uv.x,
+    uTopY,
     uTime,
     uFrequency,
     uPhase,
     uSpeed,
     uWaveExponent,
-    uLineWobble
+    uLineWobble,
+    uPointerX,
+    uPointerY,
+    uInteractionEnergy,
+    uInteractionPhase,
+    uInteractionRadius,
+    uInteractionVerticalRadius
   );
   transformed.y += edgeWave * uAmplitude * step(0.999, uv.y);
   vLocalY = transformed.y;
@@ -101,13 +129,18 @@ uniform float uSpeed;
 uniform float uWaveExponent;
 uniform float uAmplitude;
 uniform float uTextureAmplitude;
-uniform float uLineCount;
 uniform float uLineWidth;
 uniform float uLineStrength;
 uniform float uLineSpacing;
 uniform float uOutlineWidth;
 uniform float uOutlineStrength;
 uniform float uLineWobble;
+uniform float uPointerX;
+uniform float uPointerY;
+uniform float uInteractionEnergy;
+uniform float uInteractionPhase;
+uniform float uInteractionRadius;
+uniform float uInteractionVerticalRadius;
 
 varying vec2 vUv;
 varying float vLocalY;
@@ -117,12 +150,19 @@ ${currentWave}
 void main() {
   float profile = currentProfile(
     vUv.x,
+    uTopY,
     uTime,
     uFrequency,
     uPhase,
     uSpeed,
     uWaveExponent,
-    uLineWobble
+    uLineWobble,
+    uPointerX,
+    uPointerY,
+    uInteractionEnergy,
+    uInteractionPhase,
+    uInteractionRadius,
+    uInteractionVerticalRadius
   );
 
   // Both the edge and texture are evaluated from this exact profile. The
