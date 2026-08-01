@@ -17,6 +17,7 @@ export function PortfolioScene({ slides, scrollState }: PortfolioSceneProps) {
           <WaveField
             index={index}
             palette={slide.palette}
+            waves={slide.waves}
             scrollState={scrollState}
           />
           {slide.layers.map((layer) => (
@@ -25,6 +26,7 @@ export function PortfolioScene({ slides, scrollState }: PortfolioSceneProps) {
               index={index}
               layer={layer}
               palette={slide.palette}
+              waves={slide.waves}
               scrollState={scrollState}
             />
           ))}

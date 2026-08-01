@@ -12,9 +12,42 @@ export type Palette = {
   foam: string;
   ink: string;
   accent: string;
-  waveDensity: number;
-  waveAmplitude: number;
-  waveSpeed: number;
+};
+
+type WavePatternBase = {
+  frequency: number;
+  amplitude: number;
+  strength: number;
+};
+
+export type WavePattern =
+  | (WavePatternBase & {
+      kind: 'flow';
+      direction: number;
+    })
+  | (WavePatternBase & {
+      kind: 'swirl';
+      origin: [number, number];
+      curl: number;
+    })
+  | (WavePatternBase & {
+      kind: 'converge';
+      origin: [number, number];
+      curvature: number;
+    })
+  | (WavePatternBase & {
+      kind: 'cross';
+      firstDirection: number;
+      secondDirection: number;
+    });
+
+export type WaveConfig = {
+  lineDensity: number;
+  lineThickness: number;
+  lineOpacity: number;
+  jitter: number;
+  speed: number;
+  patterns: WavePattern[];
 };
 
 export type LayerKind =
@@ -53,6 +86,7 @@ export type SlideDefinition = {
   navLabel: string;
   type: SlideType;
   palette: Palette;
+  waves: WaveConfig;
   layers: SlideLayer[];
   content: SlideContent;
 };
@@ -63,65 +97,200 @@ export const palettes = {
     foam: '#c5d2ae',
     ink: '#26393a',
     accent: '#d98270',
-    waveDensity: 34,
-    waveAmplitude: 0.038,
-    waveSpeed: 0.72,
   },
   deepTide: {
     water: '#516f7b',
     foam: '#b7c4b0',
     ink: '#263b47',
     accent: '#d69b77',
-    waveDensity: 42,
-    waveAmplitude: 0.05,
-    waveSpeed: 0.54,
   },
   kelpForest: {
     water: '#719b83',
     foam: '#d8d99b',
     ink: '#293e38',
     accent: '#d88a55',
-    waveDensity: 30,
-    waveAmplitude: 0.065,
-    waveSpeed: 0.82,
   },
   coralCurrent: {
     water: '#b77f86',
     foam: '#e4b6a7',
     ink: '#493e52',
     accent: '#d7c45f',
-    waveDensity: 26,
-    waveAmplitude: 0.045,
-    waveSpeed: 0.64,
   },
   moonlitWater: {
     water: '#69768b',
     foam: '#c3d1bd',
     ink: '#303848',
     accent: '#e1ad68',
-    waveDensity: 46,
-    waveAmplitude: 0.032,
-    waveSpeed: 0.46,
   },
   lavenderTide: {
     water: '#817890',
     foam: '#d1c6bb',
     ink: '#403848',
     accent: '#e58c76',
-    waveDensity: 36,
-    waveAmplitude: 0.058,
-    waveSpeed: 0.76,
   },
   openWater: {
     water: '#5e8b83',
     foam: '#d7d9ad',
     ink: '#243b3d',
     accent: '#e0a15f',
-    waveDensity: 22,
-    waveAmplitude: 0.048,
-    waveSpeed: 0.58,
   },
 } satisfies Record<string, Palette>;
+
+export const waveConfigs = {
+  harbor: {
+    lineDensity: 13,
+    lineThickness: 0.18,
+    lineOpacity: 0.32,
+    jitter: 0.035,
+    speed: 0.75,
+    patterns: [
+      {
+        kind: 'flow',
+        direction: 0,
+        frequency: 5,
+        amplitude: 0.08,
+        strength: 1,
+      },
+    ],
+  },
+  deepTide: {
+    lineDensity: 14,
+    lineThickness: 0.17,
+    lineOpacity: 0.3,
+    jitter: 0.04,
+    speed: 0.55,
+    patterns: [
+      {
+        kind: 'flow',
+        direction: Math.PI / 2,
+        frequency: 4,
+        amplitude: 0.08,
+        strength: 0.62,
+      },
+      {
+        kind: 'swirl',
+        origin: [0.62, 0.05],
+        frequency: 7,
+        amplitude: 0.05,
+        strength: 0.72,
+        curl: 1.3,
+      },
+    ],
+  },
+  kelpForest: {
+    lineDensity: 13,
+    lineThickness: 0.16,
+    lineOpacity: 0.3,
+    jitter: 0.045,
+    speed: 0.78,
+    patterns: [
+      {
+        kind: 'flow',
+        direction: Math.PI / 2,
+        frequency: 4.5,
+        amplitude: 0.06,
+        strength: 0.64,
+      },
+      {
+        kind: 'swirl',
+        origin: [-0.48, -0.1],
+        frequency: 9,
+        amplitude: 0.04,
+        strength: 0.52,
+        curl: 1.6,
+      },
+    ],
+  },
+  coralCurrent: {
+    lineDensity: 11,
+    lineThickness: 0.19,
+    lineOpacity: 0.3,
+    jitter: 0.05,
+    speed: 0.64,
+    patterns: [
+      {
+        kind: 'cross',
+        firstDirection: 0.25,
+        secondDirection: 2.45,
+        frequency: 4.5,
+        amplitude: 0.08,
+        strength: 1,
+      },
+    ],
+  },
+  moonlitWater: {
+    lineDensity: 14,
+    lineThickness: 0.16,
+    lineOpacity: 0.28,
+    jitter: 0.03,
+    speed: 0.46,
+    patterns: [
+      {
+        kind: 'flow',
+        direction: 0,
+        frequency: 5,
+        amplitude: 0.07,
+        strength: 0.5,
+      },
+      {
+        kind: 'converge',
+        origin: [0, 0.05],
+        frequency: 5,
+        amplitude: 0.05,
+        strength: 0.9,
+        curvature: 1.3,
+      },
+    ],
+  },
+  lavenderTide: {
+    lineDensity: 13,
+    lineThickness: 0.18,
+    lineOpacity: 0.3,
+    jitter: 0.045,
+    speed: 0.76,
+    patterns: [
+      {
+        kind: 'swirl',
+        origin: [-0.55, 0.05],
+        frequency: 7,
+        amplitude: 0.06,
+        strength: 0.8,
+        curl: 1.8,
+      },
+      {
+        kind: 'flow',
+        direction: 2.6,
+        frequency: 4,
+        amplitude: 0.08,
+        strength: 0.45,
+      },
+    ],
+  },
+  openWater: {
+    lineDensity: 12,
+    lineThickness: 0.18,
+    lineOpacity: 0.28,
+    jitter: 0.035,
+    speed: 0.58,
+    patterns: [
+      {
+        kind: 'flow',
+        direction: -0.1,
+        frequency: 4.5,
+        amplitude: 0.06,
+        strength: 0.7,
+      },
+      {
+        kind: 'converge',
+        origin: [0.45, -0.1],
+        frequency: 5,
+        amplitude: 0.05,
+        strength: 0.6,
+        curvature: 1.1,
+      },
+    ],
+  },
+} satisfies Record<string, WaveConfig>;
 
 export const slides: SlideDefinition[] = [
   {
@@ -129,6 +298,7 @@ export const slides: SlideDefinition[] = [
     navLabel: 'Intro',
     type: 'intro',
     palette: palettes.harbor,
+    waves: waveConfigs.harbor,
     layers: [
       {
         id: 'intro-whale',
@@ -175,6 +345,7 @@ export const slides: SlideDefinition[] = [
     navLabel: 'Experience',
     type: 'experience',
     palette: palettes.deepTide,
+    waves: waveConfigs.deepTide,
     layers: [
       {
         id: 'experience-building',
@@ -220,6 +391,7 @@ export const slides: SlideDefinition[] = [
     navLabel: 'Skills',
     type: 'skills',
     palette: palettes.kelpForest,
+    waves: waveConfigs.kelpForest,
     layers: [
       {
         id: 'skills-fish-a',
@@ -266,6 +438,7 @@ export const slides: SlideDefinition[] = [
     navLabel: 'Projects',
     type: 'projects',
     palette: palettes.coralCurrent,
+    waves: waveConfigs.coralCurrent,
     layers: [
       {
         id: 'projects-island',
@@ -311,6 +484,7 @@ export const slides: SlideDefinition[] = [
     navLabel: 'Approach',
     type: 'principles',
     palette: palettes.moonlitWater,
+    waves: waveConfigs.moonlitWater,
     layers: [
       {
         id: 'principles-whale',
@@ -346,6 +520,7 @@ export const slides: SlideDefinition[] = [
     navLabel: 'Now',
     type: 'education',
     palette: palettes.lavenderTide,
+    waves: waveConfigs.lavenderTide,
     layers: [
       {
         id: 'education-plant',
@@ -392,6 +567,7 @@ export const slides: SlideDefinition[] = [
     navLabel: 'Contact',
     type: 'contact',
     palette: palettes.openWater,
+    waves: waveConfigs.openWater,
     layers: [
       {
         id: 'contact-boat',

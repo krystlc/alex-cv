@@ -1,13 +1,21 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import type { LayerKind, Palette, SlideLayer } from '../content/slides';
+import type {
+  LayerKind,
+  Palette,
+  SlideLayer,
+  WaveConfig,
+} from '../content/slides';
 import type { PortfolioScrollState } from '../hooks/usePortfolioScroll';
+import waveFunctions from '../shaders/waveFunctions.glsl?raw';
+import { createWaveUniforms } from './waveUniforms';
 
 type OutlineElementProps = {
   index: number;
   layer: SlideLayer;
   palette: Palette;
+  waves: WaveConfig;
   scrollState: { current: PortfolioScrollState };
 };
 
@@ -25,21 +33,26 @@ const inkVertexShader = /* glsl */ `
   uniform float uTime;
   uniform float uProgress;
   uniform float uSpeed;
-  uniform float uAmplitude;
   uniform float uSeed;
+  uniform float uJitter;
   uniform float uDistortion;
-  uniform float uDensity;
+  uniform float uPatternCount;
+  uniform float uPatternType[4];
+  uniform vec2 uPatternOrigin[4];
+  uniform vec2 uPatternDirection[4];
+  uniform vec4 uPatternParams[4];
   uniform vec2 uViewport;
+
+  ${waveFunctions}
 
   void main() {
     vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-    float normalizedX = worldPosition.x / max(uViewport.x, 0.001) + 0.5;
+    vec2 point = worldPosition.xy / max(uViewport.y, 0.001);
+    point.x *= uViewport.x / max(uViewport.y, 0.001);
     float time = uTime * uSpeed + uProgress * 1.2 + uSeed;
-    float broadMotion = sin(normalizedX * 7.0 + time) * uAmplitude;
-    float fineMotion = sin(normalizedX * 18.0 - time * 0.7 + sin(normalizedX * 3.0)) * uAmplitude * 0.35;
-    float waveOffset = broadMotion + fineMotion;
+    float waveOffset = calculateWaveField(point, time) * uJitter * uDistortion;
 
-    worldPosition.y += waveOffset * uViewport.y * uDistortion;
+    worldPosition.y += waveOffset * uViewport.y;
     vWorldPosition = worldPosition.xyz;
     gl_Position = projectionMatrix * viewMatrix * worldPosition;
   }
@@ -53,23 +66,34 @@ const inkFragmentShader = /* glsl */ `
   uniform float uTime;
   uniform float uProgress;
   uniform float uSpeed;
-  uniform float uAmplitude;
   uniform float uSeed;
-  uniform float uDensity;
+  uniform float uJitter;
+  uniform float uLineDensity;
+  uniform float uLineThickness;
+  uniform float uPatternCount;
+  uniform float uPatternType[4];
+  uniform vec2 uPatternOrigin[4];
+  uniform vec2 uPatternDirection[4];
+  uniform vec4 uPatternParams[4];
   uniform float uOpacity;
   uniform float uOcclusionStrength;
   uniform vec2 uViewport;
   uniform vec3 uColor;
 
+  ${waveFunctions}
+
   void main() {
-    float normalizedX = vWorldPosition.x / max(uViewport.x, 0.001) + 0.5;
-    float normalizedY = vWorldPosition.y / max(uViewport.y, 0.001) + 0.5;
+    vec2 point = vWorldPosition.xy / max(uViewport.y, 0.001);
+    point.x *= uViewport.x / max(uViewport.y, 0.001);
     float time = uTime * uSpeed + uProgress * 1.2 + uSeed;
-    float broadMotion = sin(normalizedX * 7.0 + time) * uAmplitude;
-    float fineMotion = sin(normalizedX * 18.0 - time * 0.7 + sin(normalizedX * 3.0)) * uAmplitude * 0.35;
-    float wavePosition = normalizedY + broadMotion + fineMotion;
-    float contour = sin(wavePosition * uDensity * 3.14159265);
-    float lineMask = 1.0 - smoothstep(0.08, 0.2, abs(contour));
+    float jitter = waveJitter(point + uSeed, time);
+    float field = calculateWaveField(point, time) + jitter * uJitter;
+    float contour = sin(field * uLineDensity * PI);
+    float lineMask = 1.0 - smoothstep(
+      uLineThickness * 0.45,
+      uLineThickness,
+      abs(contour)
+    );
     float visibility = 1.0 - lineMask * uOcclusionStrength;
     float paperVariation = sin(vWorldPosition.x * 37.0 + vWorldPosition.y * 19.0) * 0.012;
     vec3 color = uColor + paperVariation;
@@ -80,21 +104,15 @@ const inkFragmentShader = /* glsl */ `
 
 function createInkUniforms(
   color: string,
-  palette: Palette,
+  waves: WaveConfig,
   seed: number,
   occlusionStrength: number,
 ) {
   return {
-    uTime: { value: 0 },
-    uProgress: { value: 0 },
-    uSpeed: { value: palette.waveSpeed },
-    uAmplitude: { value: palette.waveAmplitude },
-    uSeed: { value: seed },
+    ...createWaveUniforms(waves, seed),
     uDistortion: { value: 0.12 },
-    uDensity: { value: palette.waveDensity },
     uOpacity: { value: 0 },
     uOcclusionStrength: { value: occlusionStrength },
-    uViewport: { value: new THREE.Vector2(1, 1) },
     uColor: { value: new THREE.Color(color) },
   };
 }
@@ -362,6 +380,7 @@ export function OutlineElement({
   index,
   layer,
   palette,
+  waves,
   scrollState,
 }: OutlineElementProps) {
   const { viewport } = useThree();
@@ -383,12 +402,24 @@ export function OutlineElement({
   const occlusionStrength =
     layer.occlusion ?? getDefaultOcclusionStrength(layer.kind);
   const fillUniforms = useMemo(
-    () => createInkUniforms(palette.accent, palette, index * 1.731, occlusionStrength),
-    [index, occlusionStrength, palette],
+    () =>
+      createInkUniforms(
+        palette.accent,
+        waves,
+        index * 1.731,
+        occlusionStrength,
+      ),
+    [index, occlusionStrength, palette, waves],
   );
   const outlineUniforms = useMemo(
-    () => createInkUniforms(palette.ink, palette, index * 1.731, occlusionStrength),
-    [index, occlusionStrength, palette],
+    () =>
+      createInkUniforms(
+        palette.ink,
+        waves,
+        index * 1.731,
+        occlusionStrength,
+      ),
+    [index, occlusionStrength, palette, waves],
   );
 
   useEffect(() => {
