@@ -17,6 +17,29 @@ export type Palette = {
   waveSpeed: number;
 };
 
+export type LayerKind =
+  | 'fish'
+  | 'whale'
+  | 'boat'
+  | 'island'
+  | 'plant'
+  | 'building';
+
+export type SlideLayer = {
+  id: string;
+  kind: LayerKind;
+  position: [number, number];
+  scale: number;
+  opacity?: number;
+  drift?: number;
+  speed?: number;
+  phase?: number;
+  rotation?: number;
+  skew?: number;
+  depth?: number;
+  flip?: boolean;
+};
+
 export type SlideContent = {
   eyebrow: string;
   title: string;
@@ -29,6 +52,7 @@ export type SlideDefinition = {
   navLabel: string;
   type: SlideType;
   palette: Palette;
+  layers: SlideLayer[];
   content: SlideContent;
 };
 
@@ -104,6 +128,40 @@ export const slides: SlideDefinition[] = [
     navLabel: 'Intro',
     type: 'intro',
     palette: palettes.harbor,
+    layers: [
+      {
+        id: 'intro-whale',
+        kind: 'whale',
+        position: [-1.2, 0.45],
+        scale: 0.95,
+        opacity: 0.24,
+        drift: 0.16,
+        speed: 0.22,
+        skew: -0.08,
+      },
+      {
+        id: 'intro-fish',
+        kind: 'fish',
+        position: [1.1, -0.55],
+        scale: 0.42,
+        opacity: 0.7,
+        drift: 0.12,
+        speed: 0.42,
+        phase: 1.6,
+        flip: true,
+      },
+      {
+        id: 'intro-boat',
+        kind: 'boat',
+        position: [-1.65, -0.78],
+        scale: 0.5,
+        opacity: 0.82,
+        drift: 0.08,
+        speed: 0.3,
+        phase: 2.3,
+        skew: 0.06,
+      },
+    ],
     content: {
       eyebrow: 'Software engineer',
       title: 'Hello, I build useful things for the web.',
@@ -116,6 +174,39 @@ export const slides: SlideDefinition[] = [
     navLabel: 'Experience',
     type: 'experience',
     palette: palettes.deepTide,
+    layers: [
+      {
+        id: 'experience-building',
+        kind: 'building',
+        position: [1.45, 0.15],
+        scale: 0.76,
+        opacity: 0.72,
+        drift: 0.05,
+        speed: 0.2,
+        skew: -0.04,
+      },
+      {
+        id: 'experience-boat',
+        kind: 'boat',
+        position: [-1.1, -0.65],
+        scale: 0.55,
+        opacity: 0.8,
+        drift: 0.14,
+        speed: 0.28,
+        phase: 1.2,
+      },
+      {
+        id: 'experience-fish',
+        kind: 'fish',
+        position: [0.45, 0.78],
+        scale: 0.3,
+        opacity: 0.48,
+        drift: 0.18,
+        speed: 0.36,
+        phase: 2.6,
+        flip: true,
+      },
+    ],
     content: {
       eyebrow: 'Experience',
       title: 'A few chapters beneath the surface.',
@@ -128,6 +219,40 @@ export const slides: SlideDefinition[] = [
     navLabel: 'Skills',
     type: 'skills',
     palette: palettes.kelpForest,
+    layers: [
+      {
+        id: 'skills-fish-a',
+        kind: 'fish',
+        position: [-1.4, 0.62],
+        scale: 0.32,
+        opacity: 0.64,
+        drift: 0.22,
+        speed: 0.5,
+        phase: 0.2,
+      },
+      {
+        id: 'skills-fish-b',
+        kind: 'fish',
+        position: [1.35, 0.12],
+        scale: 0.48,
+        opacity: 0.52,
+        drift: 0.16,
+        speed: 0.38,
+        phase: 2.1,
+        flip: true,
+      },
+      {
+        id: 'skills-plant',
+        kind: 'plant',
+        position: [-0.75, -0.92],
+        scale: 0.76,
+        opacity: 0.62,
+        drift: 0.04,
+        speed: 0.34,
+        phase: 0.7,
+        skew: 0.12,
+      },
+    ],
     content: {
       eyebrow: 'Skills',
       title: 'The tools I use to shape an idea.',
@@ -140,6 +265,39 @@ export const slides: SlideDefinition[] = [
     navLabel: 'Projects',
     type: 'projects',
     palette: palettes.coralCurrent,
+    layers: [
+      {
+        id: 'projects-island',
+        kind: 'island',
+        position: [-1.25, 0.28],
+        scale: 0.72,
+        opacity: 0.74,
+        drift: 0.08,
+        speed: 0.22,
+        skew: -0.05,
+      },
+      {
+        id: 'projects-building',
+        kind: 'building',
+        position: [1.35, -0.48],
+        scale: 0.62,
+        opacity: 0.76,
+        drift: 0.04,
+        speed: 0.26,
+        phase: 1.8,
+      },
+      {
+        id: 'projects-boat',
+        kind: 'boat',
+        position: [0.3, 0.88],
+        scale: 0.38,
+        opacity: 0.68,
+        drift: 0.2,
+        speed: 0.34,
+        phase: 0.4,
+        flip: true,
+      },
+    ],
     content: {
       eyebrow: 'Selected work',
       title: 'Small experiments, shipped products, and useful detours.',
@@ -152,6 +310,29 @@ export const slides: SlideDefinition[] = [
     navLabel: 'Approach',
     type: 'principles',
     palette: palettes.moonlitWater,
+    layers: [
+      {
+        id: 'principles-whale',
+        kind: 'whale',
+        position: [1.25, 0.46],
+        scale: 1.05,
+        opacity: 0.26,
+        drift: 0.13,
+        speed: 0.18,
+        phase: 1.4,
+        flip: true,
+      },
+      {
+        id: 'principles-plant',
+        kind: 'plant',
+        position: [-1.45, -0.78],
+        scale: 0.7,
+        opacity: 0.64,
+        drift: 0.06,
+        speed: 0.3,
+        phase: 2.4,
+      },
+    ],
     content: {
       eyebrow: 'Engineering approach',
       title: 'Good work is a current, not a waterfall.',
@@ -164,6 +345,40 @@ export const slides: SlideDefinition[] = [
     navLabel: 'Now',
     type: 'education',
     palette: palettes.lavenderTide,
+    layers: [
+      {
+        id: 'education-plant',
+        kind: 'plant',
+        position: [0.95, -0.68],
+        scale: 0.82,
+        opacity: 0.64,
+        drift: 0.05,
+        speed: 0.36,
+        phase: 0.5,
+        skew: -0.1,
+      },
+      {
+        id: 'education-fish',
+        kind: 'fish',
+        position: [-1.4, 0.26],
+        scale: 0.38,
+        opacity: 0.58,
+        drift: 0.2,
+        speed: 0.43,
+        phase: 2.7,
+      },
+      {
+        id: 'education-island',
+        kind: 'island',
+        position: [1.45, 0.72],
+        scale: 0.42,
+        opacity: 0.54,
+        drift: 0.08,
+        speed: 0.2,
+        phase: 1.1,
+        flip: true,
+      },
+    ],
     content: {
       eyebrow: 'Education and now',
       title: 'Still learning what the tide is doing.',
@@ -176,6 +391,40 @@ export const slides: SlideDefinition[] = [
     navLabel: 'Contact',
     type: 'contact',
     palette: palettes.openWater,
+    layers: [
+      {
+        id: 'contact-boat',
+        kind: 'boat',
+        position: [-1.3, 0.62],
+        scale: 0.64,
+        opacity: 0.82,
+        drift: 0.12,
+        speed: 0.26,
+        phase: 1.7,
+      },
+      {
+        id: 'contact-island',
+        kind: 'island',
+        position: [1.2, -0.42],
+        scale: 0.78,
+        opacity: 0.7,
+        drift: 0.06,
+        speed: 0.22,
+        phase: 0.8,
+        skew: 0.04,
+      },
+      {
+        id: 'contact-fish',
+        kind: 'fish',
+        position: [0.1, 0.9],
+        scale: 0.28,
+        opacity: 0.58,
+        drift: 0.2,
+        speed: 0.4,
+        phase: 3.1,
+        flip: true,
+      },
+    ],
     content: {
       eyebrow: 'Contact',
       title: 'Let’s make something move.',

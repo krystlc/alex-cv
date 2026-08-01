@@ -1,5 +1,6 @@
 import type { SlideDefinition } from '../content/slides';
 import type { PortfolioScrollState } from '../hooks/usePortfolioScroll';
+import { OutlineElement } from './OutlineElement';
 import { WaveField } from './WaveField';
 
 type PortfolioSceneProps = {
@@ -11,12 +12,22 @@ export function PortfolioScene({ slides, scrollState }: PortfolioSceneProps) {
   return (
     <group>
       {slides.map((slide, index) => (
-        <WaveField
-          key={slide.id}
-          index={index}
-          palette={slide.palette}
-          scrollState={scrollState}
-        />
+        <group key={slide.id}>
+          <WaveField
+            index={index}
+            palette={slide.palette}
+            scrollState={scrollState}
+          />
+          {slide.layers.map((layer) => (
+            <OutlineElement
+              key={layer.id}
+              index={index}
+              layer={layer}
+              palette={slide.palette}
+              scrollState={scrollState}
+            />
+          ))}
+        </group>
       ))}
     </group>
   );
