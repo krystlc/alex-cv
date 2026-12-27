@@ -69,6 +69,12 @@ export interface CvSection {
   content: About | Experience | Skills | Voices | Contact;
 }
 
+/** Plain facts for search engines and recruiting bots. */
+export const site = {
+  url: 'https://krystlc.github.io/alex-cv/',
+  jobTitle: 'Senior Frontend Engineer',
+};
+
 export const intro = {
   name: 'Alex Valle',
   initials: 'AV',
