@@ -2,14 +2,10 @@ import { useEffect } from 'react';
 import { intro, sections } from './content/cv';
 import { OceanCanvas } from './ocean/OceanCanvas';
 import { Lettering } from './ui/Lettering';
+import { OpenChapter } from './ui/OpenChapter';
 import { NavBar } from './ui/NavBar';
-import { Paper } from './ui/Paper';
-import { SectionContent } from './ui/SectionContent';
 
 const order = [intro.scene, ...sections.map(({ scene }) => scene)];
-
-/** These scenes are composed on the left, so their text goes on the right. */
-const textOnRight = new Set(['town', 'night']);
 
 export default function App() {
   // The browser looks for the #section before React has rendered it.
@@ -56,13 +52,10 @@ export default function App() {
             key={id}
             id={id}
             data-scene={scene}
-            className={textOnRight.has(scene) ? 'chapter chapter--right' : 'chapter'}
+            className="chapter"
             aria-labelledby={`${id}-title`}
           >
-            <div className="chapter__column">
-              <h2 id={`${id}-title`}><Lettering text={title} /></h2>
-              <Paper><SectionContent content={content} /></Paper>
-            </div>
+            <OpenChapter titleId={`${id}-title`} title={title} content={content} />
           </section>
         ))}
       </main>

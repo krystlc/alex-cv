@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { clamp } from './ink';
-import { startOcean } from './engine';
+import { startOcean, type Calm } from './engine';
 import type { SceneId } from './scenes';
 
 interface OceanCanvasProps {
@@ -16,10 +16,15 @@ export function OceanCanvas({ order }: OceanCanvasProps) {
     if (!canvas) return;
 
     let tops: number[] = [];
+    let calms: Calm[] = [];
     const measure = () => {
       tops = [...document.querySelectorAll('[data-scene]')].map(
         (el) => el.getBoundingClientRect().top + window.scrollY,
       );
+      calms = [...document.querySelectorAll('[data-calm]')].map((el) => {
+        const { left, right, top, bottom } = el.getBoundingClientRect();
+        return { left, right, top: top + window.scrollY, bottom: bottom + window.scrollY };
+      });
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -37,7 +42,13 @@ export function OceanCanvas({ order }: OceanCanvasProps) {
       return position;
     };
 
-    const stop = startOcean(canvas, order, getPosition);
+    const getCalm = () => {
+      const y = window.scrollY;
+      const calm = calms.find(({ top, bottom }) => bottom > y && top < y + window.innerHeight);
+      return calm && { ...calm, top: calm.top - y, bottom: calm.bottom - y };
+    };
+
+    const stop = startOcean(canvas, order, getPosition, getCalm);
     return () => {
       stop();
       observer.disconnect();

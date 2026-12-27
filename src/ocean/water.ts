@@ -223,7 +223,7 @@ export class Water {
     ctx.fill(line);
   }
 
-  paintLines(ctx: CanvasRenderingContext2D, i: number, ink: string, width: number) {
+  paintLines(ctx: CanvasRenderingContext2D, i: number, ink: string | CanvasGradient, width: number) {
     const b = this.bands[i];
     ctx.beginPath();
     this.brush(ctx, this.trace(i, this.edgeDepth(i), 0, i), width * 1.45, i);

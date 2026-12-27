@@ -1,32 +1,62 @@
 import type { SceneId } from '../ocean/scenes';
 
-export interface Job {
-  kind: 'job';
-  company: string;
-  role: string;
+interface NextLink {
+  label: string;
   href: string;
-  points: { label: string; text: string }[];
 }
-interface About {
+export interface Experience {
+  kind: 'experience';
+  eyebrow: string;
+  jobs: {
+    role: string;
+    company: string;
+    href: string;
+    /** Shown beside the role, e.g. '2023 – Present'. */
+    dates?: string;
+    stack: string[];
+    summary: string;
+  }[];
+  next: NextLink;
+}
+export interface About {
   kind: 'about';
+  eyebrow: string;
   paragraphs: string[];
+  facts: { value: string; label: string }[];
+  next: NextLink;
 }
-interface Skills {
+export const skillGroups = ['Frontend', 'Systems', 'Full-Stack'] as const;
+export type SkillGroup = (typeof skillGroups)[number];
+export type IconName =
+  | 'fish' | 'star' | 'sprout' | 'coral' | 'flower' | 'wave' | 'moon' | 'sail'
+  | 'frog' | 'shell' | 'whale' | 'anchor' | 'crab' | 'globe' | 'jelly' | 'cloud' | 'plane';
+
+export interface Skills {
   kind: 'skills';
-  intro: string;
-  groups: { label: string; tools: string; text: string }[];
+  eyebrow: string;
+  items: { name: string; icon: IconName; groups: SkillGroup[] }[];
+  next: NextLink;
 }
-interface Quote {
-  kind: 'quote';
-  paragraphs: string[];
-  author: string;
-  authorRole: string;
-  href: string;
+export interface Voices {
+  kind: 'voices';
+  eyebrow: string;
+  /** Real people, quoted word for word; one or more excerpts each. */
+  people: {
+    name: string;
+    role: string;
+    href: string;
+    notes: { icon: IconName; text: string }[];
+  }[];
+  next: NextLink;
 }
-interface Contact {
+export interface Contact {
   kind: 'contact';
+  eyebrow: string;
   intro: string;
-  links: { label: string; text: string; href: string }[];
+  email: string;
+  links: { label: string; href: string }[];
+  credit: string;
+  place: string;
 }
 
 export interface CvSection {
@@ -35,7 +65,7 @@ export interface CvSection {
   nav?: string;
   scene: SceneId;
   title: string;
-  content: About | Job | Skills | Quote | Contact;
+  content: About | Experience | Skills | Voices | Contact;
 }
 
 export const intro = {
@@ -43,7 +73,7 @@ export const intro = {
   initials: 'AV',
   availability: 'Available for Q1 Projects',
   experience: '8+ yrs crafting web worlds',
-  role: 'Senior Frontend Engineer',
+  role: 'Señor Frontend Engineer',
   stack: 'React, Vue and full-stack systems',
   scene: 'beginning' as SceneId,
 };
@@ -53,111 +83,124 @@ export const sections: CvSection[] = [
     id: 'about',
     nav: 'About',
     scene: 'lighthouse',
-    title: 'About',
+    title: 'Crafting joyful, resilient web worlds',
     content: {
       kind: 'about',
+      eyebrow: 'About • Coastal Roots',
       paragraphs: [
-        'Senior Engineer with 6+ years of experience architecting high-performance applications across the React and Vue/Nuxt ecosystems. I specialize in building type-safe, scalable frontends using TypeScript, TanStack, and Zod, while bridging the gap to the backend with Nest.js and GraphQL.',
-        'Beyond standard UI, I bring niche expertise in geospatial visualization with CesiumJS and modern infrastructure via Netlify and Vercel.',
-        'I focus on delivering production-ready code: prioritizing performance optimization, accessible design systems with Tailwind CSS, and mentoring teams to maintain high-velocity, component-driven workflows.',
+        'I’m Alex Valle, a Senior Frontend Engineer who loves turning complex product ideas into interfaces that feel warm, fast, and unmistakably human.',
+        'Over the past eight years I’ve led design systems, React and Vue architectures, and full-stack TypeScript platforms—balancing playful motion with rock-solid accessibility.',
       ],
+      facts: [
+        { value: '8+ yrs', label: 'Frontend Craft' },
+        { value: 'React & Vue', label: 'Design Systems' },
+        { value: 'Full-Stack', label: 'TypeScript & Node' },
+      ],
+      next: { label: 'Explore Experience', href: '#experience' },
     },
   },
   {
     id: 'experience',
     nav: 'Experience',
-    scene: 'town',
-    title: 'SuperSonic POS',
+    scene: 'harbour',
+    title: 'Voyages & roles',
     content: {
-      kind: 'job',
-      company: 'SuperSonic POS',
-      role: 'Senior Software Engineer',
-      href: 'https://www.linkedin.com/company/supersonic-pos',
-      points: [
-        { label: 'Architecture & Microservices', text: 'Architect and deliver end-to-end features within a high-stakes microservice ecosystem, leveraging React SPAs and GraphQL servers for real-time POS operations.' },
-        { label: 'Fintech & Compliance', text: 'Spearheaded the total revamp of authentication protocols to meet strict PCI compliance standards, ensuring secure multi-device transactions.' },
-        { label: 'Mobile Ecosystem', text: 'Develop and maintain cross-platform mobile applications using React Native (Expo), unifying the user experience across handheld and desktop POS terminals.' },
-        { label: 'Feature Engineering', text: 'Integrated complex 3rd-party delivery services and built internal analytics engines to capture and visualize vendor advertising data.' },
+      kind: 'experience',
+      eyebrow: 'Experience • 8+ Years at Sea',
+      jobs: [
+        {
+          role: 'Senior Software Engineer',
+          company: 'SuperSonic POS',
+          href: 'https://www.linkedin.com/company/supersonic-pos',
+          stack: ['React', 'GraphQL', 'React Native'],
+          summary: 'Deliver real-time point-of-sale features end to end, and spearheaded the authentication revamp for PCI compliance.',
+        },
+        {
+          role: 'Software Engineer',
+          company: 'TheIncLab',
+          href: 'https://www.linkedin.com/company/the-inc-lab',
+          stack: ['React', 'TypeScript'],
+          summary: 'Delivered mission-critical software for the Department of Defense, and acted as technical lead for junior developers.',
+        },
+        {
+          role: 'Frontend Engineer',
+          company: 'The WELL',
+          href: 'https://www.linkedin.com/company/well1',
+          stack: ['Nuxt', 'PostgreSQL', 'Redis'],
+          summary: 'Engineered a high-traffic booking system with real-time availability, and directed the frontend roadmap.',
+        },
       ],
-    },
-  },
-  {
-    id: 'theinclab',
-    scene: 'breakers',
-    title: 'TheIncLab',
-    content: {
-      kind: 'job',
-      company: 'TheIncLab',
-      role: 'Software Engineer',
-      href: 'https://www.linkedin.com/company/the-inc-lab',
-      points: [
-        { label: 'Mission-Critical Engineering', text: 'Delivered high-fidelity software solutions for the Department of Defense (DoD), utilizing JavaScript/TypeScript and React in a rigorous, process-driven environment.' },
-        { label: 'Quality & Process', text: 'Championed Agile ceremonies and strict engineering standards, ensuring the delivery of “life-critical” software with zero-fail tolerance.' },
-        { label: 'Mentorship', text: 'Acted as a technical lead for junior developers, raising the bar for code quality through rigorous peer reviews and architectural guidance.' },
-      ],
-    },
-  },
-  {
-    id: 'the-well',
-    scene: 'pink',
-    title: 'The WELL',
-    content: {
-      kind: 'job',
-      company: 'The WELL',
-      role: 'Frontend Engineer',
-      href: 'https://www.linkedin.com/company/well1',
-      points: [
-        { label: 'System Architecture', text: 'Engineered a high-traffic booking system using Nuxt.js and PostgreSQL, integrating the Mindbody API to handle complex scheduling and real-time availability.' },
-        { label: 'Performance & Caching', text: 'Implemented Redis caching layers to provide instant search results and optimized Node.js cron jobs for automated multi-channel notifications (Instructor/Student).' },
-        { label: 'Content & Distribution', text: 'Developed a headless CMS architecture using Sanity.io for the editorial blog and built a white-labeled web component library on top of Nuxt to allow seamless platform integration.' },
-        { label: 'Leadership', text: 'Directed the frontend roadmap, prioritizing user-centric design and high-performance editorial experiences.' },
-      ],
+      next: { label: 'Explore Skills', href: '#skills' },
     },
   },
   {
     id: 'skills',
     nav: 'Skills',
     scene: 'seabed',
-    title: 'Tech stack',
+    title: 'Tools of the tide',
     content: {
       kind: 'skills',
-      intro: 'Modern tools for complex problems. I specialize in the React and Vue ecosystems, with extended proficiency in mobile development, cloud systems, and decentralized web technologies.',
-      groups: [
-        { label: 'The Core Fundamentals', tools: 'JavaScript, TypeScript, HTML, CSS', text: 'Deep-rooted mastery of the vanilla web. I believe frameworks are only as strong as the underlying code; I prioritize clean, semantic HTML and modern CSS, leveraging TypeScript to ensure every line of JavaScript is type-safe, performant, and maintainable from the ground up.' },
-        { label: 'Framework Agnosticism', tools: 'React, Vue/Nuxt, Svelte', text: 'Whether architecting complex state management in a React SPA or building high-speed interfaces with SvelteKit, I select the optimal tool for the project to deliver high-end UI/UX without getting lost in framework jargon.' },
-        { label: 'Runtime & Mobile Deployment', tools: 'Node.js, Deno, React Native, iOS, Android', text: 'I build robust backends using Node.js and Deno runtimes, while bridging the gap to mobile by deploying high-performance React Native applications directly to the iOS App Store and Google Play.' },
+      eyebrow: 'Skills • Craft & Currents',
+      items: [
+        { name: 'React', icon: 'fish', groups: ['Frontend', 'Full-Stack'] },
+        { name: 'TypeScript', icon: 'star', groups: ['Frontend', 'Systems', 'Full-Stack'] },
+        { name: 'Vue & Nuxt', icon: 'sprout', groups: ['Frontend', 'Full-Stack'] },
+        { name: 'Svelte', icon: 'coral', groups: ['Frontend'] },
+        { name: 'Design Systems', icon: 'flower', groups: ['Frontend', 'Systems'] },
+        { name: 'Tailwind CSS', icon: 'wave', groups: ['Frontend', 'Systems'] },
+        { name: 'WCAG A11y', icon: 'moon', groups: ['Frontend', 'Systems'] },
+        { name: 'Web Motion', icon: 'sail', groups: ['Frontend'] },
+        { name: 'Node.js', icon: 'frog', groups: ['Full-Stack'] },
+        { name: 'GraphQL', icon: 'shell', groups: ['Systems', 'Full-Stack'] },
+        { name: 'PostgreSQL', icon: 'whale', groups: ['Full-Stack'] },
+        { name: 'Nest.js', icon: 'anchor', groups: ['Systems', 'Full-Stack'] },
+        { name: 'React Native', icon: 'crab', groups: ['Frontend'] },
+        { name: 'CesiumJS', icon: 'globe', groups: ['Frontend'] },
+        { name: 'TanStack & Zod', icon: 'jelly', groups: ['Frontend', 'Full-Stack'] },
+        { name: 'Netlify & Vercel', icon: 'cloud', groups: ['Systems', 'Full-Stack'] },
       ],
+      next: { label: 'Explore Kind Words', href: '#testimonial' },
     },
   },
   {
     id: 'testimonial',
     nav: 'Kind words',
     scene: 'night',
-    title: 'Kind words',
+    title: 'Notes on the breeze',
     content: {
-      kind: 'quote',
-      paragraphs: [
-        'I’ve had the privilege of working closely with Alex Valle, and I can confidently say he’s an exceptional software engineer with a rare combination of technical expertise, business acumen, and a people-focused approach to problem-solving.',
-        'Alex is not just a coder; he’s a strategic thinker who brings a business-first mindset to every project. His passion for leveraging technology to create meaningful value is truly inspiring. Alex understands how to align technical solutions with broader business goals, ensuring that every stakeholder benefits.',
+      kind: 'voices',
+      eyebrow: 'Kind Words • Teammates',
+      people: [
+        {
+          name: 'Jeremy Ramos',
+          role: 'Engineering & Product Executive',
+          href: 'https://www.linkedin.com/in/alexv/#recommendations',
+          notes: [
+            { icon: 'plane', text: 'I can confidently say he’s an exceptional software engineer with a rare combination of technical expertise, business acumen, and a people-focused approach to problem-solving.' },
+            { icon: 'star', text: 'Alex is not just a coder; he’s a strategic thinker who brings a business-first mindset to every project.' },
+            { icon: 'cloud', text: 'Alex understands how to align technical solutions with broader business goals, ensuring that every stakeholder benefits.' },
+          ],
+        },
       ],
-      author: 'Jeremy Ramos',
-      authorRole: 'Engineering & Product Executive',
-      href: 'https://www.linkedin.com/in/alexv/#recommendations',
+      next: { label: 'Get in Touch', href: '#contact' },
     },
   },
   {
     id: 'contact',
     nav: 'Contact',
     scene: 'home',
-    title: 'Contact',
+    title: 'Say hello',
     content: {
       kind: 'contact',
-      intro: 'Reach out to connect, collaborate, and create together.',
+      eyebrow: 'Contact • Across the Bay',
+      intro: 'Open to Q1 senior frontend & design-system roles, or a friendly chat over coastal tea.',
+      email: 'alex.valle@gmail.com',
       links: [
-        { label: 'Email', text: 'alex.valle@gmail.com', href: 'mailto:alex.valle@gmail.com' },
-        { label: 'LinkedIn', text: 'linkedin.com/in/alexv', href: 'https://www.linkedin.com/in/alexv' },
-        { label: 'GitHub', text: 'github.com/krystlc', href: 'https://github.com/krystlc' },
+        { label: 'GitHub', href: 'https://github.com/krystlc' },
+        { label: 'LinkedIn', href: 'https://www.linkedin.com/in/alexv' },
       ],
+      credit: 'Crafted by Alex Valle',
+      place: 'Coastal Folio',
     },
   },
 ];

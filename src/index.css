@@ -156,15 +156,6 @@ a:hover {
   display: inline-flex;
 }
 
-h2 {
-  color: var(--letter);
-  font-family: var(--display);
-  font-weight: 400;
-  -webkit-text-stroke: 0.13em var(--ink);
-  paint-order: stroke fill;
-  stroke-linejoin: round;
-}
-
 /* The extra height lets the first scene settle before it starts to turn. */
 .hero {
   min-height: 125svh;
@@ -277,126 +268,346 @@ h1 {
 }
 
 .chapter:last-child {
-  padding-bottom: 13svh;
+  padding-bottom: 1.6rem;
 }
 
-.chapter--right {
-  justify-content: flex-end;
+.chapter:has(.open) {
+  --wash: #f1f8f1;
+  --veil: 0.8;
+  /* A shade deeper, to hold its own as small text on the wash. */
+  --accent: #942c14;
 }
 
-.chapter__column {
-  width: min(100%, 36rem);
+/* Chapters set straight on the water */
+
+.open {
+  width: min(100%, 35rem);
 }
 
-h2 {
-  margin: 0 0 0.7rem;
-  padding-left: 0.3rem;
-  font-size: clamp(2.6rem, 5.5vw, 4.2rem);
+.open__text {
+  position: relative;
+  font-size: 1.12rem;
+  line-height: 1.55;
+}
+
+/* A veil that belongs to the text: as long as it is, and soft at every end. */
+.open__text::before {
+  position: absolute;
+  z-index: -1;
+  inset: -18svh -11rem -16svh calc(-1 * clamp(1rem, 5vw, 5rem));
+  background: var(--wash);
+  content: '';
+  mask-image:
+    linear-gradient(to bottom, transparent, rgb(0 0 0 / var(--veil)) 18svh, rgb(0 0 0 / var(--veil)) calc(100% - 16svh), transparent),
+    linear-gradient(to right, #000 calc(100% - 13rem), transparent);
+  mask-composite: intersect;
+}
+
+.open__text p + p {
+  margin-top: 0.7rem;
+}
+
+.open__eyebrow {
+  color: var(--sea);
+  font-size: 1rem;
+}
+
+.open h2 {
+  margin: 0.4rem 0 0.8rem;
+  padding: 0;
+  color: var(--sea);
+  font-family: var(--display);
+  font-size: clamp(2.1rem, min(8.4vw, 8svh), 3.25rem);
+  font-weight: 400;
   line-height: 1.1;
 }
 
-.paper {
-  position: relative;
-}
-
-.paper__cut {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-}
-
-.paper__sheet {
-  fill: var(--paper);
-  stroke: var(--ink);
-  stroke-width: 2.4;
-  stroke-linejoin: round;
-}
-
-.paper__line {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 1;
-  opacity: 0.35;
-}
-
-.paper__body {
-  position: relative;
-  padding: clamp(2.4rem, 5vw, 2.9rem) clamp(1.5rem, 5vw, 2.6rem);
-  font-size: 1.06rem;
-  line-height: 1.6;
-}
-
-.paper__body p + p {
-  margin-top: 0.9rem;
-}
-
-.lead {
-  font-size: 1.25rem;
+.open__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 2.2rem;
+  margin-top: 1.4rem;
+  font-size: 1rem;
   line-height: 1.4;
 }
 
-.points {
-  display: grid;
-  gap: 0.95rem;
-  margin-top: 1.1rem;
-}
-
-.points strong,
-.skill h3,
-figcaption strong {
+.open__facts strong {
   display: block;
-  color: var(--accent);
+  color: var(--sea);
   font-family: var(--display);
-  font-size: 1.1rem;
+  font-size: 1.4rem;
   font-weight: 400;
-  line-height: 1.45;
 }
 
-.skill {
-  margin-top: 1.2rem;
+.open__facts li:first-child strong {
+  color: var(--accent);
 }
 
-.skill .skill__tools {
-  font-size: 1.1rem;
-}
-
-.skill p + p {
-  margin-top: 0.25rem;
-}
-
-figcaption {
-  margin-top: 1.3rem;
-}
-
-figure > p {
-  margin-top: 0.9rem;
-}
-
-.links {
+.jobs {
   display: grid;
-  margin-top: 0.8rem;
+  margin-top: 1.1rem;
+  gap: clamp(0.9rem, 2.6svh, 1.6rem);
 }
 
-.links a {
+.jobs__head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 0 1rem;
-  padding: 0.75rem 0;
-  color: var(--ink);
+}
+
+.jobs__head span {
+  font-size: 0.95em;
+}
+
+.jobs h3 {
+  color: var(--sea);
+  font-family: var(--display);
+  font-size: 1.35em;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.jobs li:first-child .jobs__head span {
+  color: var(--accent);
+}
+
+.jobs__where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.7rem;
+}
+
+.jobs__where a {
+  font-size: 1.12em;
+}
+
+.jobs__where span {
+  font-size: 0.9em;
+}
+
+.open__text .jobs p + p {
+  margin-top: 0.1rem;
+}
+
+/* Pale text over deep water */
+
+.chapter:has(.open--deep) {
+  --wash: #174567;
+  --veil: 0.88;
+}
+
+.open--deep .open__text,
+.open--deep .open__eyebrow,
+.open--deep h2 {
+  color: var(--letter);
+}
+
+.open--deep h2 .lettering__word:first-child {
+  color: #ffcf5c;
+}
+
+.open--deep h2 .lettering__word:last-child {
+  color: #ffa88c;
+}
+
+.chapter:has(.open--voices) {
+  --wash: #252a66;
+}
+
+.open--voices h2 .lettering__word:last-child {
+  color: #ffcf5c;
+}
+
+/* The footer: full width along the bottom, open scene above it. */
+
+.chapter:has(.open--contact) {
+  --wash: #123a4c;
+}
+
+.open--contact {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.open--contact .open__text::before {
+  inset: -18svh calc(-1 * clamp(1rem, 5vw, 5rem)) -1.8rem;
+  mask-image: linear-gradient(to bottom, transparent, rgb(0 0 0 / var(--veil)) 18svh);
+}
+
+.open--contact h2 .lettering__word:last-child {
+  color: var(--letter);
+}
+
+.contact__intro {
+  max-width: 33rem;
+}
+
+.contact__email {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 1.1rem;
+}
+
+.contact__email svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+}
+
+.contact__links {
+  display: flex;
+  gap: 2rem;
+  margin-top: 0.7rem;
+}
+
+.contact__links a,
+.contact__foot a {
+  display: inline-block;
+  padding: 0.4rem 0;
+  color: var(--letter);
   text-decoration: none;
 }
 
-.links strong {
-  color: var(--accent);
+.contact__links a:hover,
+.contact__foot a:hover {
+  color: #ffcf5c;
+}
+
+.contact__foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1.5px solid rgb(253 240 207 / 0.35);
+}
+
+.contact__foot p span {
+  display: block;
+  color: #a9d8ea;
+  font-size: 0.9em;
+}
+
+.notes {
+  margin-top: 1.1rem;
+}
+
+.notes + .notes {
+  margin-top: 1.8rem;
+}
+
+.notes blockquote {
+  display: grid;
+  gap: clamp(0.9rem, 2.4svh, 1.4rem);
+}
+
+.notes__note {
+  display: flex;
+  gap: 0.8rem;
+}
+
+/* Every other note has been carried a little further. */
+.notes__note:nth-child(even) {
+  margin-left: clamp(1.2rem, 6vw, 3rem);
+}
+
+.notes__note .icon {
+  margin-top: 0.1rem;
+}
+
+.notes figcaption {
+  margin: 1.1rem 0 0 2.55rem;
+  line-height: 1.45;
+}
+
+.notes figcaption strong {
+  display: block;
+  color: #ffcf5c;
   font-family: var(--display);
-  font-size: 1.5rem;
+  font-size: 1.25em;
   font-weight: 400;
 }
 
-.links a:hover span {
-  text-decoration: underline;
+.notes figcaption a {
+  display: table;
+  margin-top: 0.3rem;
+  color: var(--letter);
+}
+
+.notes figcaption a:hover {
+  color: #ffcf5c;
+}
+
+.skills__filters {
+  display: flex;
+  gap: clamp(0.9rem, 5vw, 2rem);
+}
+
+.skills__filters button {
+  padding: 0.45rem 0.1rem;
+  border-bottom: 3px solid transparent;
+  border-radius: 2px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.skills__filters button:hover,
+.skills__filters button[aria-pressed='true'] {
+  color: #ffcf5c;
+}
+
+.skills__filters button[aria-pressed='true'] {
+  border-color: currentColor;
+}
+
+.open--deep :focus-visible {
+  outline-color: #ffcf5c;
+}
+
+.skills {
+  --row: clamp(2.45rem, 5.6svh, 3.1rem);
+  display: grid;
+  grid-auto-rows: var(--row);
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+  column-gap: 0.8rem;
+  margin-top: 0.7rem;
+  font-size: 1.08em;
+}
+
+.skills li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  animation: surface 0.35s ease-out;
+  white-space: nowrap;
+}
+
+.icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  fill: none;
+  stroke: #10283c;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes surface {
+  from { opacity: 0; transform: translateY(0.5rem); }
+}
+
+.open__next {
+  display: inline-block;
+  margin-top: 2rem;
 }
 
 @media (max-width: 48rem) {
@@ -425,6 +636,63 @@ figure > p {
     font-size: 1.15rem;
   }
 
+  .chapter:has(.open) {
+    padding-top: 5.2rem;
+  }
+
+  /* The button waits at the foot of the screen, with the scene above it. */
+  .open {
+    display: flex;
+    min-height: calc(100svh - 5.2rem - 1.8rem);
+    width: 100%;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .open--contact {
+    justify-content: flex-end;
+  }
+
+  .open__text {
+    font-size: clamp(0.95rem, 4.2vw, 1.12rem);
+    line-height: 1.45;
+  }
+
+  .open__text::before {
+    inset: -10rem calc(-1 * clamp(1rem, 5vw, 5rem)) -20svh;
+    /*mask-image: linear-gradient(to bottom, transparent, rgb(0 0 0 / var(--veil)) 5rem, rgb(0 0 0 / var(--veil)) calc(100% - 14svh), transparent);*/
+  }
+
+  .skills {
+    column-gap: 0.4rem;
+  }
+
+  .skills li {
+    gap: 0.5rem;
+    font-size: clamp(0.78rem, 4.2vw, 1.08em);
+  }
+
+  .icon {
+    width: clamp(1.3rem, 6.6vw, 1.75rem);
+  }
+
+  .open__facts {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-top: 1rem;
+    font-size: clamp(0.72rem, 3.3vw, 0.95rem);
+  }
+
+  .open__facts strong {
+    font-size: clamp(0.95rem, 4.6vw, 1.3rem);
+    white-space: nowrap;
+  }
+
+  .open__next {
+    align-self: center;
+  }
+
   .hero__actions {
     gap: 0.4rem 0.9rem;
   }
@@ -444,7 +712,8 @@ figure > p {
     scroll-behavior: auto;
   }
 
-  .hero__foot a {
+  .hero__foot a,
+  .skills li {
     animation: none;
   }
 }

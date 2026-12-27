@@ -59,11 +59,20 @@ function match<T extends Slot>(
   return result;
 }
 
+/** A stretch of water with text on it, in screen pixels. */
+export interface Calm {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
 export function startOcean(
   canvas: HTMLCanvasElement,
   order: SceneId[],
   /** Scene index with fraction: 1.5 is halfway from scene 1 to scene 2. */
   getPosition: () => number,
+  getCalm: () => Calm | undefined,
 ) {
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) return () => {};
@@ -199,6 +208,35 @@ export function startOcean(
     }
   }
 
+  /** Ink for the water lines, which fade where text lies over them. */
+  function flowInk(color: string) {
+    const full = `rgba(${color},0.78)`;
+    const calm = getCalm();
+    if (!calm) return full;
+    const { w, h } = water;
+    const seen = Math.min(h, calm.bottom) - Math.max(0, calm.top);
+    if (seen <= 0) return full;
+    const faint = (k: number) => `rgba(${color},${lerp(0.78, 0.2, k)})`;
+    const fade = h * 0.14;
+
+    // Text beside open water: the lines come back sideways.
+    if (calm.right < w * 0.75) {
+      const k = smooth(seen / Math.min(h, calm.bottom - calm.top));
+      const ink = ctx!.createLinearGradient(calm.right - fade * 0.3, 0, calm.right + fade * 1.5, 0);
+      ink.addColorStop(0, faint(k));
+      ink.addColorStop(1, full);
+      return ink;
+    }
+    const start = calm.top - fade;
+    const length = calm.bottom + fade - start;
+    const ink = ctx!.createLinearGradient(0, start, 0, start + length);
+    ink.addColorStop(0, full);
+    ink.addColorStop(fade / length, faint(1));
+    ink.addColorStop(1 - fade / length, faint(1));
+    ink.addColorStop(1, full);
+    return ink;
+  }
+
   function render(now: number) {
     frame = requestAnimationFrame(render);
     const elapsed = Math.min(0.05, (now - last) / 1000);
@@ -220,7 +258,7 @@ export function startOcean(
     water.update(from, to, t, dt, pointer);
     const inkRgb = mixRgb(rgb(from.ink), rgb(to.ink), t);
     const solid = `rgb(${inkRgb.map(Math.round).join(',')})`;
-    const flow = `rgba(${inkRgb.map(Math.round).join(',')},0.78)`;
+    const flow = flowInk(inkRgb.map(Math.round).join(','));
 
     const below = creatures(from.shadows, to.shadows, t, dt, 0, 0.011, solid);
     const above = creatures(from.fish, to.fish, t, dt, 100, 0.017, solid);

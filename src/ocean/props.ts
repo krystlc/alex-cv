@@ -83,11 +83,11 @@ function building(ctx: CanvasRenderingContext2D, x: number, w: number, h: number
   }
 }
 
-const town: Draw = (ctx) => {
+const town: Draw = (ctx, { seed }) => {
   let x = -0.72;
   for (let i = 0; x < 0.62; i += 1) {
-    const w = 0.13 + hash(i + 4) * 0.1;
-    building(ctx, x, w, 0.14 + hash(i + 11) * 0.25, wallColors[i % wallColors.length], i * 13);
+    const w = 0.13 + hash(i + seed * 5) * 0.1;
+    building(ctx, x, w, 0.14 + hash(i + seed * 9) * 0.25, wallColors[(i + seed) % wallColors.length], i * 13 + seed);
     x += w + 0.008;
   }
 };
