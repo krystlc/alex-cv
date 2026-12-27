@@ -1,0 +1,57 @@
+# Alex Valle — Senior Frontend Engineer
+
+> React, Vue, full-stack and AI agents. 8+ yrs crafting web worlds. Available for Q1 Projects.
+
+## About
+
+I’m Alex Valle, a Senior Frontend Engineer who loves turning complex product ideas into interfaces that feel warm, fast, and unmistakably human.
+
+Over the past eight years I’ve led design systems, React and Vue architectures, and full-stack TypeScript platforms—balancing playful motion with rock-solid accessibility.
+
+Today I also orchestrate AI coding agents: splitting work across subagents, matching each task to the right model, and keeping token use lean.
+
+## Experience
+
+### Senior Software Engineer, [SuperSonic POS](https://www.linkedin.com/company/supersonic-pos)
+
+Stack: React, GraphQL, React Native
+
+Deliver real-time point-of-sale features end to end, and spearheaded the authentication revamp for PCI compliance.
+
+### Software Engineer, [TheIncLab](https://www.linkedin.com/company/the-inc-lab)
+
+Stack: React, TypeScript
+
+Delivered mission-critical software for the Department of Defense, and acted as technical lead for junior developers.
+
+### Frontend Engineer, [The WELL](https://www.linkedin.com/company/well1)
+
+Stack: Nuxt, PostgreSQL, Redis
+
+Engineered a high-traffic booking system with real-time availability, and directed the frontend roadmap.
+
+## Skills
+
+- **AI:** Orchestration, Subagents, Codex & herdr, MCP Practices, Model Routing, Token Efficiency
+- **Systems:** MCP Practices, TypeScript, Design Systems, Tailwind CSS, WCAG A11y, GraphQL, Nest.js, Netlify & Vercel
+- **Frontend:** React, TypeScript, Vue & Nuxt, Svelte, Design Systems, Tailwind CSS, WCAG A11y, Web Motion, React Native, CesiumJS, TanStack & Zod
+- **Full-Stack:** React, TypeScript, Vue & Nuxt, Node.js, GraphQL, PostgreSQL, Nest.js, TanStack & Zod, Netlify & Vercel
+
+## Recommendations
+
+> “I can confidently say he’s an exceptional software engineer with a rare combination of technical expertise, business acumen, and a people-focused approach to problem-solving.”
+
+> “Alex is not just a coder; he’s a strategic thinker who brings a business-first mindset to every project.”
+
+> “Alex understands how to align technical solutions with broader business goals, ensuring that every stakeholder benefits.”
+
+— Jeremy Ramos, Engineering & Product Executive ([source](https://www.linkedin.com/in/alexv/#recommendations))
+
+## Contact
+
+Open to Q1 senior frontend & design-system roles, or a friendly chat over coastal tea.
+
+- Email: [alex.valle@gmail.com](mailto:alex.valle@gmail.com)
+- GitHub: [https://github.com/krystlc](https://github.com/krystlc)
+- LinkedIn: [https://www.linkedin.com/in/alexv](https://www.linkedin.com/in/alexv)
+- Website: [https://krystlc.github.io/alex-cv/](https://krystlc.github.io/alex-cv/)
