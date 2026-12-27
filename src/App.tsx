@@ -1,62 +1,59 @@
-import { useEffect, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { cards, scenes } from './content/scenes';
-import { useSceneScroll } from './hooks/useSceneScroll';
-import { Stage } from './scene/Stage';
-import { SceneCard } from './ui/SceneCard';
-import { WebGLFallback } from './ui/WebGLFallback';
+import { useEffect } from 'react';
+import { intro, sections } from './content/cv';
+import { OceanCanvas } from './ocean/OceanCanvas';
+import { Lettering } from './ui/Lettering';
+import { Paper } from './ui/Paper';
+import { SectionContent } from './ui/SectionContent';
+
+const order = [intro.scene, ...sections.map(({ scene }) => scene)];
+const navItems = sections.filter(({ nav }) => nav);
+
+/** These scenes are composed on the left, so their text goes on the right. */
+const textOnRight = new Set(['town', 'night']);
 
 export default function App() {
-  const scenePosition = useSceneScroll(scenes.length);
-  const [activeCardId, setActiveCardId] = useState<string | null>(null);
-  const activeCard = cards.find(({ id }) => id === activeCardId);
-
+  // The browser looks for the #section before React has rendered it.
   useEffect(() => {
-    if (!activeCardId) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setActiveCardId(null);
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [activeCardId]);
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
+  }, []);
 
   return (
-    <div className="portfolio-shell">
-      <div className="portfolio-canvas" aria-label="Animated ocean illustrations">
-        <Canvas
-          orthographic
-          camera={{ position: [0, 0, 10], zoom: 100 }}
-          dpr={[1, 2]}
-          gl={{ antialias: true, alpha: false }}
-          fallback={<WebGLFallback />}
-        >
-          <Stage
-            scenePosition={scenePosition}
-            onOpenCard={setActiveCardId}
-          />
-        </Canvas>
-      </div>
+    <>
+      <OceanCanvas order={order} />
+      <div className="grain" aria-hidden="true" />
 
-      <main className="scene-scroll-rail" aria-label="CV scenes">
-        {scenes.map((scene, index) => (
+      <nav className="nav" aria-label="Sections">
+        <a className="nav__home" href="#top" aria-label={`${intro.initials}, back to top`}>
+          {intro.initials}
+        </a>
+        {navItems.map(({ id, nav }) => (
+          <a key={id} href={`#${id}`}>{nav}</a>
+        ))}
+      </nav>
+
+      <main>
+        <header id="top" className="hero" data-scene={intro.scene}>
+          <h1><Lettering text={intro.name} /></h1>
+          <p>{intro.role}</p>
+          <p className="hero__stack">{intro.stack}</p>
+        </header>
+
+        {sections.map(({ id, scene, title, content }) => (
           <section
-            className="scene-scroll-marker"
-            key={scene.id}
-            aria-label={`Scene ${index + 1}: ${scene.title}`}
-          />
+            key={id}
+            id={id}
+            data-scene={scene}
+            className={textOnRight.has(scene) ? 'chapter chapter--right' : 'chapter'}
+            aria-labelledby={`${id}-title`}
+          >
+            <div className="chapter__column">
+              <h2 id={`${id}-title`}><Lettering text={title} /></h2>
+              <Paper><SectionContent content={content} /></Paper>
+            </div>
+          </section>
         ))}
       </main>
-
-      {activeCard && (
-        <SceneCard
-          card={activeCard}
-          onClose={() => setActiveCardId(null)}
-        />
-      )}
-    </div>
+    </>
   );
 }

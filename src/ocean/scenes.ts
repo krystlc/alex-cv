@@ -1,0 +1,290 @@
+import type { CreatureKind } from './creatures';
+import type { PropKind } from './props';
+
+/**
+ * Art direction. Heights and wave amplitudes are fractions of the screen
+ * height, x positions fractions of its width, sizes fractions of the scene unit.
+ */
+export interface BandDef {
+  /** Resting height of the edge; 0 is the top of the screen. */
+  y: number;
+  slope?: number;
+  /** [amplitude, frequency, phase] */
+  wave: [number, number, number];
+  swell: [number, number, number];
+  /** Distance between ink lines. */
+  gap?: number;
+  /** Wash from left to right. */
+  colors: [string, string];
+  speed?: number;
+}
+
+export interface SwirlDef {
+  x: number;
+  y: number;
+  r: number;
+  /** Radians the water is wound up at the centre. */
+  turn: number;
+}
+
+export interface CreatureDef {
+  kind: CreatureKind;
+  band: number;
+  x: number;
+  /** Distance under the band's edge. */
+  depth: number;
+  size: number;
+  color: string;
+  facing?: 1 | -1;
+  angle?: number;
+  alpha?: number;
+}
+
+export interface PropDef {
+  kind: PropKind;
+  /** Stands behind the edge of the next band, and sinks behind it on exit. */
+  band: number;
+  x: number;
+  size: number;
+  lift?: number;
+  color?: string;
+  flip?: boolean;
+}
+
+export interface BoatDef {
+  band: number;
+  x: number;
+  depth: number;
+  size: number;
+  facing?: 1 | -1;
+}
+
+export interface SceneDef {
+  ink: string;
+  bands: [BandDef, BandDef, BandDef, BandDef, BandDef, BandDef];
+  swirls?: SwirlDef[];
+  /** Under the ink lines. Same slot in two scenes = one creature that morphs. */
+  shadows: CreatureDef[];
+  /** Over the ink lines. */
+  fish: CreatureDef[];
+  boats: BoatDef[];
+  props: PropDef[];
+}
+
+const shadow = (
+  kind: CreatureKind, band: number, x: number, depth: number, size: number, color: string,
+  rest: Partial<CreatureDef> = {},
+): CreatureDef => ({ kind, band, x, depth, size, color, alpha: 0.82, ...rest });
+
+const minnow = (
+  band: number, x: number, depth: number, size: number, color: string, facing: 1 | -1 = 1,
+): CreatureDef => ({ kind: 'minnow', band, x, depth, size, color, facing });
+
+const boat = (band: number, x: number, depth: number, size: number, facing: 1 | -1 = 1): BoatDef =>
+  ({ band, x, depth, size, facing });
+
+/** Green morning sea: whale, house on an island, little steamers. */
+const beginning: SceneDef = {
+  ink: '#16342f',
+  bands: [
+    { y: -0.1, wave: [0.03, 0.8, 0.5], swell: [0.012, 1.7, 0], colors: ['#4c9a78', '#7bb58a'] },
+    { y: 0.24, wave: [0.06, 0.7, 1.2], swell: [0.018, 1.5, 2], colors: ['#5aa583', '#8fc296'] },
+    { y: 0.45, wave: [0.07, 0.75, 3.4], swell: [0.02, 1.7, 1], colors: ['#3f8f86', '#5ea893'] },
+    { y: 0.62, wave: [0.075, 0.85, 5.2], swell: [0.02, 1.9, 4], colors: ['#4d8ba0', '#4f9a98'] },
+    { y: 0.79, wave: [0.06, 0.8, 1.1], swell: [0.018, 1.8, 3], colors: ['#3b7192', '#417f97'] },
+    { y: 0.93, wave: [0.04, 0.9, 3.6], swell: [0.012, 2.1, 0], colors: ['#2c5a7c', '#336a86'] },
+  ],
+  shadows: [
+    shadow('whale', 0, 0.5, 0.2, 0.52, '#2f8a55', { alpha: 0.95 }),
+    shadow('fish', 2, 0.16, 0.09, 0.2, '#1f5a5c'),
+    shadow('fish', 3, 0.86, 0.1, 0.24, '#24586b'),
+    shadow('fish', 4, 0.5, 0.07, 0.2, '#1f4865'),
+  ],
+  fish: [],
+  boats: [boat(0, 0.13, 0.24, 0.085), boat(4, 0.3, 0.03, 0.1), boat(3, 0.56, 0.08, 0.09, -1), boat(1, 0.93, 0.06, 0.08, -1)],
+  props: [{ kind: 'island', band: 1, x: 0.76, size: 0.3, lift: 0.015 }],
+};
+
+/** A pale current sweeping past the lighthouse. */
+const lighthouse: SceneDef = {
+  ink: '#12303a',
+  bands: [
+    { y: -0.1, slope: 0.1, wave: [0.05, 0.6, 2.4], swell: [0.015, 1.6, 1], colors: ['#2c7f86', '#2a6f83'] },
+    { y: 0.2, slope: 0.16, wave: [0.12, 0.62, 4.4], swell: [0.02, 1.5, 2], colors: ['#8cc09c', '#4f9f92'] },
+    { y: 0.42, slope: 0.12, wave: [0.13, 0.66, 4.9], swell: [0.02, 1.4, 5], colors: ['#5aa391', '#a5cf9f'] },
+    { y: 0.62, slope: -0.08, wave: [0.1, 0.7, 5.7], swell: [0.025, 1.6, 2], colors: ['#2d7f83', '#3f9489'] },
+    { y: 0.8, slope: -0.05, wave: [0.07, 0.75, 1], swell: [0.02, 1.8, 3], colors: ['#235f73', '#2b7480'] },
+    { y: 0.94, wave: [0.05, 0.9, 2.6], swell: [0.012, 2.1, 0], colors: ['#1b4760', '#22586c'] },
+  ],
+  shadows: [
+    shadow('whale', 0, 0.7, 0.16, 0.44, '#1c5560', { facing: -1 }),
+    shadow('fish', 1, 0.62, 0.13, 0.3, '#2b6a63', { facing: -1 }),
+    shadow('whale', 3, 0.63, 0.11, 0.38, '#174a59', { facing: -1 }),
+    shadow('fish', 4, 0.88, 0.06, 0.22, '#153f55', { facing: -1 }),
+    shadow('fish', 2, 0.6, 0.1, 0.22, '#3f7f6d', { facing: -1 }),
+  ],
+  fish: [],
+  boats: [boat(0, 0.56, 0.18, 0.08), boat(4, 0.72, 0.05, 0.1), boat(2, 0.92, 0.1, 0.085, -1)],
+  props: [{ kind: 'lighthouse', band: 2, x: 0.78, size: 0.36, lift: 0.03 }],
+};
+
+/** The flooded port: a town riding the swell over schools of fish. */
+const town: SceneDef = {
+  ink: '#142a3a',
+  bands: [
+    { y: -0.1, wave: [0.03, 0.7, 1], swell: [0.012, 1.6, 0], colors: ['#4f8f93', '#79aa9c'] },
+    { y: 0.3, slope: 0.05, wave: [0.05, 0.7, 2.2], swell: [0.018, 1.4, 2], colors: ['#3f7f90', '#4c8f96'] },
+    { y: 0.42, slope: -0.05, wave: [0.08, 0.7, 3.6], swell: [0.02, 1.5, 1], colors: ['#356f88', '#3a7f8c'] },
+    { y: 0.6, wave: [0.08, 0.8, 5.4], swell: [0.02, 1.8, 4], colors: ['#2f5f80', '#3a7288'] },
+    { y: 0.77, wave: [0.06, 0.85, 1.4], swell: [0.018, 1.7, 3], colors: ['#284e70', '#2f6079'] },
+    { y: 0.92, wave: [0.04, 0.9, 3], swell: [0.012, 2.1, 0], colors: ['#1f3d5c', '#264d66'] },
+  ],
+  swirls: [{ x: 0.42, y: 0.68, r: 0.2, turn: 2.6 }],
+  shadows: [
+    shadow('fish', 2, 0.24, 0.13, 0.3, '#3a4468'),
+    shadow('fish', 3, 0.12, 0.12, 0.28, '#3b3a62'),
+    shadow('fish', 3, 0.33, 0.09, 0.32, '#40406a'),
+    shadow('fish', 4, 0.2, 0.08, 0.26, '#2c3157'),
+    shadow('fish', 2, 0.46, 0.09, 0.24, '#384a6b'),
+    shadow('fish', 4, 0.46, 0.07, 0.24, '#2c3157'),
+  ],
+  fish: [],
+  boats: [boat(3, 0.24, 0.04, 0.09), boat(4, 0.36, 0.03, 0.1), boat(2, 0.05, 0.04, 0.09)],
+  props: [
+    { kind: 'town', band: 0, x: 0.3, size: 0.46 },
+    { kind: 'block', band: 1, x: 0.09, size: 0.32, color: '#e58d50' },
+  ],
+};
+
+/** Great breakers, with ships that have to hold steady between them. */
+const breakers: SceneDef = {
+  ink: '#1d3029',
+  bands: [
+    { y: -0.1, slope: 0.08, wave: [0.03, 0.8, 0], swell: [0.012, 1.8, 0], colors: ['#33705f', '#4b8a6d'] },
+    { y: 0.17, slope: 0.12, wave: [0.05, 0.8, 1.4], swell: [0.018, 1.7, 2], colors: ['#3f8069', '#2f6c62'] },
+    { y: 0.52, slope: 0.12, wave: [0.03, 0.8, 2.6], swell: [0.018, 1.7, 1], colors: ['#c3d3a6', '#a9c79b'] },
+    { y: 0.7, slope: 0.12, wave: [0.05, 0.9, 5.4], swell: [0.02, 2, 4], colors: ['#4f9079', '#3b7f72'] },
+    { y: 0.83, slope: 0.08, wave: [0.05, 0.9, 1.4], swell: [0.018, 1.9, 3], colors: ['#2f6b62', '#2c6461'] },
+    { y: 0.96, wave: [0.04, 0.9, 3.6], swell: [0.012, 2.1, 0], colors: ['#22504f', '#1f4a4e'] },
+  ],
+  shadows: [
+    shadow('whale', 0, 0.72, 0.18, 0.4, '#6a5470', { facing: -1 }),
+    shadow('fish', 3, 0.7, 0.08, 0.26, '#2c5f58', { facing: -1 }),
+    shadow('fish', 4, 0.9, 0.07, 0.28, '#21494a', { facing: -1 }),
+    shadow('fish', 0, 0.9, 0.26, 0.24, '#2a5a50', { facing: -1 }),
+  ],
+  fish: [],
+  boats: [boat(0, 0.6, 0.17, 0.1), boat(3, 0.62, 0.05, 0.12), boat(4, 0.86, 0.03, 0.12, -1), boat(0, 0.93, 0.15, 0.09, -1)],
+  props: [0.02, 0.18, 0.34, 0.5, 0.66, 0.82, 0.98].map((x) => ({ kind: 'curl', band: 1, x, size: 0.3 })),
+};
+
+/** Pink shallows: squid overhead, dandelions of the deep. */
+const pink: SceneDef = {
+  ink: '#4a1f45',
+  bands: [
+    { y: -0.1, slope: 0.03, wave: [0.03, 0.7, 1.4], swell: [0.01, 1.6, 0], colors: ['#d2609f', '#8b4a97'] },
+    { y: 0.31, slope: 0.03, wave: [0.06, 0.95, 5.3], swell: [0.014, 1.6, 2], colors: ['#f3ab86', '#ee8583'], gap: 0.034 },
+    { y: 0.5, slope: 0.05, wave: [0.055, 0.95, 5.5], swell: [0.012, 1.5, 1], colors: ['#fbd3e0', '#f48cc0'], gap: 0.6 },
+    { y: 0.75, wave: [0.05, 0.9, 4.1], swell: [0.014, 1.7, 4], colors: ['#ee86b8', '#e46cb2'] },
+    { y: 0.87, wave: [0.04, 0.85, 5], swell: [0.012, 1.8, 3], colors: ['#cf5da6', '#d565ae'] },
+    { y: 0.96, wave: [0.04, 0.8, 5.2], swell: [0.01, 2, 0], colors: ['#8d3474', '#a3408a'] },
+  ],
+  shadows: [
+    shadow('squid', 0, 0.42, 0.24, 0.38, '#51324f', { facing: -1 }),
+    shadow('squid', 0, 0.06, 0.2, 0.32, '#51324f', { facing: -1 }),
+    shadow('squid', 0, 0.9, 0.31, 0.36, '#4a2d4c', { facing: -1 }),
+    shadow('squid', 0, 0.72, 0.17, 0.24, '#51324f', { facing: -1 }),
+  ],
+  fish: [
+    minnow(1, 0.04, 0.07, 0.1, '#f2df4e'), minnow(1, 0.27, 0.06, 0.09, '#f2df4e', -1),
+    minnow(1, 0.38, 0.12, 0.1, '#f2df4e', -1), minnow(1, 0.53, 0.07, 0.09, '#f2df4e', -1),
+    minnow(1, 0.83, 0.08, 0.1, '#f2df4e'), minnow(3, 0.2, 0.06, 0.13, '#a9c840'),
+    minnow(3, 0.57, 0.05, 0.11, '#a9c840', -1), minnow(4, 0.8, 0.04, 0.12, '#a9c840'),
+  ],
+  boats: [],
+  props: [0.05, 0.14, 0.26, 0.38, 0.5, 0.64, 0.78, 0.92].map((x, i) => ({
+    kind: 'dandelion', band: 2, x, size: 0.24 + (i % 3) * 0.025,
+  })),
+};
+
+/** The sea bed: a row of anemones and a starfish. */
+const seabed: SceneDef = {
+  ink: '#1a2f45',
+  bands: [
+    { y: -0.1, wave: [0.03, 0.8, 1], swell: [0.01, 1.7, 0], colors: ['#2f6f98', '#2c6390'] },
+    { y: 0.24, wave: [0.045, 0.8, 2.8], swell: [0.014, 1.6, 2], colors: ['#358a9e', '#2f7f9c'] },
+    { y: 0.44, wave: [0.05, 0.85, 4.4], swell: [0.014, 1.7, 1], colors: ['#46a39c', '#3a9698'] },
+    { y: 0.62, wave: [0.045, 0.9, 5.8], swell: [0.014, 1.8, 4], colors: ['#66b79c', '#52a998'] },
+    { y: 0.86, wave: [0.03, 0.9, 1], swell: [0.012, 2, 3], colors: ['#4f7f9a', '#46708f'] },
+    { y: 0.95, wave: [0.025, 0.9, 3], swell: [0.01, 2.1, 0], colors: ['#5b4a80', '#6a4c86'] },
+  ],
+  shadows: [
+    shadow('ancient', 0, 0.78, 0.23, 0.42, '#235a77', { facing: -1 }),
+    shadow('fish', 0, 0.62, 0.17, 0.2, '#214f78', { facing: -1 }),
+    shadow('fish', 2, 0.62, 0.1, 0.24, '#2c7480', { facing: -1 }),
+  ],
+  fish: [
+    minnow(0, 0.7, 0.22, 0.065, '#b7e0e4', -1), minnow(0, 0.76, 0.26, 0.07, '#b7e0e4', -1),
+    minnow(1, 0.64, 0.06, 0.065, '#b7e0e4', -1), minnow(1, 0.93, 0.13, 0.07, '#b7e0e4', -1),
+    minnow(2, 0.88, 0.08, 0.07, '#f2df4e', -1), minnow(2, 0.7, 0.13, 0.075, '#f2df4e', -1),
+  ],
+  boats: [],
+  props: [
+    { kind: 'starfish', band: 1, x: 0.85, size: 0.21, lift: 0.14 },
+    { kind: 'anemone', band: 3, x: 0.06, size: 0.3 },
+    { kind: 'anemone', band: 3, x: 0.25, size: 0.33, color: '#7c4a8c' },
+    { kind: 'anemone', band: 3, x: 0.44, size: 0.3 },
+    { kind: 'anemone', band: 3, x: 0.62, size: 0.34, color: '#7c4a8c' },
+    { kind: 'anemone', band: 3, x: 0.78, size: 0.31 },
+    { kind: 'anemone', band: 3, x: 0.95, size: 0.35, color: '#7c4a8c' },
+  ],
+};
+
+/** Night currents, thick with squid. */
+const night: SceneDef = {
+  ink: '#171b3d',
+  bands: [
+    { y: -0.1, slope: 0.1, wave: [0.05, 0.8, 1], swell: [0.015, 1.7, 0], colors: ['#4553a8', '#3b4391'] },
+    { y: 0.2, slope: 0.1, wave: [0.13, 0.95, 2.6], swell: [0.02, 1.5, 2], colors: ['#3f6fae', '#454a9c'] },
+    { y: 0.4, slope: -0.05, wave: [0.14, 0.9, 4], swell: [0.02, 1.6, 1], colors: ['#35809a', '#3c62a0'] },
+    { y: 0.6, slope: -0.05, wave: [0.11, 0.85, 5.3], swell: [0.02, 1.7, 4], colors: ['#3f4f9b', '#33709a'] },
+    { y: 0.79, wave: [0.07, 0.85, 1], swell: [0.018, 1.8, 3], colors: ['#373b80', '#2f5688'] },
+    { y: 0.93, wave: [0.05, 0.9, 3], swell: [0.012, 2.1, 0], colors: ['#28295f', '#273f6e'] },
+  ],
+  swirls: [{ x: 0.22, y: 0.42, r: 0.26, turn: 2 }],
+  shadows: [
+    shadow('squid', 0, 0.12, 0.2, 0.3, '#38265c'), shadow('squid', 1, 0.36, 0.12, 0.34, '#3a2860'),
+    shadow('squid', 3, 0.1, 0.1, 0.32, '#38265c'), shadow('squid', 3, 0.42, 0.1, 0.3, '#33245a'),
+    shadow('squid', 2, 0.28, 0.1, 0.28, '#2c3568'), shadow('squid', 4, 0.27, 0.06, 0.26, '#271d4c'),
+    shadow('squid', 0, 0.42, 0.24, 0.26, '#38265c'),
+  ],
+  fish: [],
+  boats: [boat(0, 0.27, 0.16, 0.09), boat(2, 0.45, 0.03, 0.1)],
+  props: [],
+};
+
+/** Home water: a green island, a whirlpool and something very old below. */
+const home: SceneDef = {
+  ink: '#143a35',
+  bands: [
+    { y: -0.1, wave: [0.03, 0.7, 2], swell: [0.012, 1.7, 0], colors: ['#2f9390', '#74c59b'] },
+    { y: 0.26, slope: -0.04, wave: [0.05, 0.7, 3.2], swell: [0.018, 1.5, 2], colors: ['#3aa096', '#8fd0a0'] },
+    { y: 0.48, wave: [0.055, 0.75, 4.6], swell: [0.018, 1.6, 1], colors: ['#2f8f92', '#5cb598'] },
+    { y: 0.65, wave: [0.055, 0.8, 6], swell: [0.018, 1.8, 4], colors: ['#2a7f8c', '#46a494'] },
+    { y: 0.81, wave: [0.045, 0.85, 1.4], swell: [0.016, 1.8, 3], colors: ['#236c80', '#35908c'] },
+    { y: 0.94, wave: [0.035, 0.9, 3], swell: [0.012, 2.1, 0], colors: ['#1c566e', '#28757d'] },
+  ],
+  swirls: [{ x: 0.6, y: 0.8, r: 0.24, turn: 4.2 }],
+  shadows: [
+    shadow('ancient', 1, 0.92, 0.17, 0.5, '#2c7566', { facing: -1, angle: 1.15 }),
+    shadow('whale', 0, 0.6, 0.2, 0.36, '#1f6a70', { facing: -1 }),
+    shadow('fish', 3, 0.74, 0.1, 0.24, '#1f5f70', { facing: -1 }),
+    shadow('fish', 4, 0.44, 0.08, 0.22, '#1a5068', { facing: -1 }),
+  ],
+  fish: [],
+  boats: [boat(0, 0.86, 0.17, 0.085, -1), boat(4, 0.8, 0.03, 0.11, -1)],
+  props: [{ kind: 'island', band: 1, x: 0.68, size: 0.4, lift: 0.02 }],
+};
+
+export const scenes = { beginning, lighthouse, town, breakers, pink, seabed, night, home };
+export type SceneId = keyof typeof scenes;
