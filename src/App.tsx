@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { intro, sections } from './content/cv';
 import { OceanCanvas } from './ocean/OceanCanvas';
+import { HeroFoot } from './ui/HeroFoot';
 import { Lettering } from './ui/Lettering';
 import { OpenChapter } from './ui/OpenChapter';
 import { NavBar } from './ui/NavBar';
@@ -36,14 +37,7 @@ export default function App() {
                 </a>
               </div>
             </div>
-            <div className="hero__foot">
-              <p>{intro.experience}</p>
-              <a href="#about" aria-label="Continue to About">
-                <svg viewBox="0 0 24 28" width="24" height="28" aria-hidden="true">
-                  <path d="M12 3 C12.6 10 11.5 17 12 25 M4 17 C7 19 10 22 12 25 C14 22 17 19 20 17.5" />
-                </svg>
-              </a>
-            </div>
+            <HeroFoot />
           </div>
         </header>
 

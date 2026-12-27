@@ -40,14 +40,34 @@ body {
 
 /* Paper tooth, uneven wash and the darkened corners of a projected cel. */
 .grain {
+  overflow: hidden;
   z-index: -1;
   background:
     radial-gradient(ellipse at 50% 45%, transparent 55%, rgb(20 8 40 / 0.3) 115%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640' viewBox='0 0 640 640'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .97 0 0 0 0 .85 1.5 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='640' height='640' filter='url(%23a)' opacity='.32'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .05 0 0 0 0 .15 1.6 0 0 0 -.72'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23a)' opacity='.42'/%3E%3C/svg%3E");
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640' viewBox='0 0 640 640'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .97 0 0 0 0 .85 1.5 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='640' height='640' filter='url(%23a)' opacity='.32'/%3E%3C/svg%3E");
   /* The wash is stretched once over the screen; tiled, its seams show. */
-  background-repeat: no-repeat, no-repeat, repeat;
-  background-size: auto, cover, auto;
+  background-repeat: no-repeat;
+  background-size: auto, cover;
+}
+
+/* The tooth itself, larger than the screen so it can jump about like film grain. */
+.grain::after {
+  position: absolute;
+  inset: -128px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .05 0 0 0 0 .15 1.6 0 0 0 -.72'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23a)' opacity='.42'/%3E%3C/svg%3E");
+  content: '';
+  animation: film 0.8s steps(1) infinite;
+}
+
+@keyframes film {
+  0% { transform: translate(0, 0); }
+  12.5% { transform: translate(-71px, 43px); }
+  25% { transform: translate(58px, -97px); }
+  37.5% { transform: translate(-113px, -36px); }
+  50% { transform: translate(89px, 74px); }
+  62.5% { transform: translate(-29px, 118px); }
+  75% { transform: translate(121px, -52px); }
+  87.5% { transform: translate(-94px, -109px); }
 }
 
 a {
@@ -232,7 +252,12 @@ h1 {
 }
 
 .hero__foot {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: flex;
+  padding: 1.6rem clamp(1.4rem, 5.8vw, 5.8rem);
   align-items: center;
   justify-content: space-between;
   color: var(--letter);
@@ -547,7 +572,7 @@ h1 {
 
 .skills__filters {
   display: flex;
-  gap: clamp(0.9rem, 5vw, 2rem);
+  gap: clamp(0.7rem, 3.8vw, 2rem);
 }
 
 .skills__filters button {
@@ -572,7 +597,7 @@ h1 {
 }
 
 .skills {
-  --row: clamp(2.45rem, 5.6svh, 3.1rem);
+  --row: clamp(2.05rem, 4.4svh, 2.8rem);
   display: grid;
   grid-auto-rows: var(--row);
   grid-template-columns: 1fr 1fr;
@@ -712,6 +737,7 @@ h1 {
     scroll-behavior: auto;
   }
 
+  .grain::after,
   .hero__foot a,
   .skills li {
     animation: none;

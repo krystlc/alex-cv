@@ -25,11 +25,12 @@ export interface About {
   facts: { value: string; label: string }[];
   next: NextLink;
 }
-export const skillGroups = ['Frontend', 'Systems', 'Full-Stack'] as const;
+export const skillGroups = ['AI', 'Frontend', 'Systems', 'Full-Stack'] as const;
 export type SkillGroup = (typeof skillGroups)[number];
 export type IconName =
   | 'fish' | 'star' | 'sprout' | 'coral' | 'flower' | 'wave' | 'moon' | 'sail'
-  | 'frog' | 'shell' | 'whale' | 'anchor' | 'crab' | 'globe' | 'jelly' | 'cloud' | 'plane';
+  | 'frog' | 'shell' | 'whale' | 'anchor' | 'crab' | 'globe' | 'jelly' | 'cloud' | 'plane'
+  | 'octopus' | 'school' | 'compass' | 'pearl' | 'hook' | 'bottle';
 
 export interface Skills {
   kind: 'skills';
@@ -74,7 +75,7 @@ export const intro = {
   availability: 'Available for Q1 Projects',
   experience: '8+ yrs crafting web worlds',
   role: 'Señor Frontend Engineer',
-  stack: 'React, Vue and full-stack systems',
+  stack: 'React, Vue, full-stack and AI agents',
   scene: 'beginning' as SceneId,
 };
 
@@ -90,11 +91,12 @@ export const sections: CvSection[] = [
       paragraphs: [
         'I’m Alex Valle, a Senior Frontend Engineer who loves turning complex product ideas into interfaces that feel warm, fast, and unmistakably human.',
         'Over the past eight years I’ve led design systems, React and Vue architectures, and full-stack TypeScript platforms—balancing playful motion with rock-solid accessibility.',
+        'Today I also orchestrate AI coding agents: splitting work across subagents, matching each task to the right model, and keeping token use lean.',
       ],
       facts: [
         { value: '8+ yrs', label: 'Frontend Craft' },
-        { value: 'React & Vue', label: 'Design Systems' },
-        { value: 'Full-Stack', label: 'TypeScript & Node' },
+        { value: 'AI Agents', label: 'Subagents & MCP' },
+        { value: 'Full-Stack', label: 'React & Vue' },
       ],
       next: { label: 'Explore Experience', href: '#experience' },
     },
@@ -142,6 +144,12 @@ export const sections: CvSection[] = [
       kind: 'skills',
       eyebrow: 'Skills • Craft & Currents',
       items: [
+        { name: 'Orchestration', icon: 'octopus', groups: ['AI'] },
+        { name: 'Subagents', icon: 'school', groups: ['AI'] },
+        { name: 'Codex & herdr', icon: 'bottle', groups: ['AI'] },
+        { name: 'MCP Practices', icon: 'hook', groups: ['AI', 'Systems'] },
+        { name: 'Model Routing', icon: 'compass', groups: ['AI'] },
+        { name: 'Token Efficiency', icon: 'pearl', groups: ['AI'] },
         { name: 'React', icon: 'fish', groups: ['Frontend', 'Full-Stack'] },
         { name: 'TypeScript', icon: 'star', groups: ['Frontend', 'Systems', 'Full-Stack'] },
         { name: 'Vue & Nuxt', icon: 'sprout', groups: ['Frontend', 'Full-Stack'] },
