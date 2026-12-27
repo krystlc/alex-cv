@@ -9,7 +9,10 @@ export type PropKind =
   | 'dandelion'
   | 'anemone'
   | 'starfish'
-  | 'boat';
+  | 'boat'
+  | 'trawler'
+  | 'jellyfish'
+  | 'kelp';
 
 export interface PropStyle {
   /** Seconds, offset per prop so neighbours never move in step. */
@@ -210,6 +213,93 @@ const boat: Draw = (ctx) => {
   block(ctx, [[-0.4, 0.035], [0.435, 0.03], [0.4, 0.1], [-0.37, 0.1]], '#d4472f');
 };
 
+/** A small red fishing boat with someone at the stern. */
+const trawler: Draw = (ctx, { time }) => {
+  const width = ctx.lineWidth;
+  line(ctx, [[0.02, -0.32], [0.015, -0.74]]);
+  line(ctx, [[0.015, -0.7], [0.45, -0.17]]);
+  line(ctx, [[0.015, -0.7], [-0.42, -0.14]]);
+  const flag = Math.sin(time * 4) * 0.02;
+  shape(ctx, [[0.015, -0.74], [-0.07, -0.73 + flag], [-0.15, -0.71 - flag], [-0.08, -0.67 + flag], [0.015, -0.66]], '#d4472f');
+
+  // Skipper
+  shape(ctx, [[-0.32, -0.1], [-0.33, -0.22], [-0.27, -0.27], [-0.21, -0.22], [-0.21, -0.1]], '#e9b949');
+  ctx.beginPath();
+  ctx.arc(-0.27, -0.31, 0.042, 0, TAU);
+  ctx.fillStyle = '#f3cfa6';
+  ctx.fill();
+  ctx.stroke();
+  shape(ctx, [[-0.325, -0.325], [-0.27, -0.385], [-0.215, -0.325]], '#2f5a78');
+
+  block(ctx, [[-0.1, -0.12], [-0.09, -0.4], [0.18, -0.4], [0.2, -0.12]], '#fbf3dc');
+  block(ctx, [[-0.14, -0.39], [-0.13, -0.44], [0.22, -0.45], [0.24, -0.39]], '#b9502f');
+  block(ctx, [[-0.055, -0.34], [0.03, -0.34], [0.03, -0.22], [-0.055, -0.22]], '#5d8f96');
+  block(ctx, [[0.07, -0.34], [0.145, -0.34], [0.15, -0.22], [0.07, -0.22]], '#5d8f96');
+  shape(ctx, [[-0.5, -0.17], [-0.2, -0.1], [0.15, -0.11], [0.56, -0.25], [0.5, -0.05], [0.4, 0.12], [-0.4, 0.12], [-0.48, 0]], '#cf4430');
+  shape(ctx, [[-0.51, -0.18], [-0.2, -0.11], [0.15, -0.12], [0.57, -0.26], [0.55, -0.18], [0.16, -0.045], [-0.2, -0.035], [-0.5, -0.1]], '#fbf3dc');
+
+  // Foam rolling back along the hull
+  ctx.lineWidth = width * 0.8;
+  const foam: Pt[] = [];
+  for (let i = 0; i <= 14; i += 1) {
+    const x = lerp(-0.72, 0.56, i / 14);
+    foam.push([x, 0.075 + Math.sin(i * 1.9 + time * 2.2) * 0.022]);
+  }
+  shape(ctx, [...foam, [0.5, 0.16], [0, 0.19], [-0.6, 0.15]], '#eef6ee');
+};
+
+const jellyfish: Draw = (ctx, { time, seed, color = '#c9ece4' }) => {
+  const beat = Math.sin(time * 1.5 + seed * 1.7);
+  const wide = 0.32 + beat * 0.03;
+  const tall = 0.4 - beat * 0.035;
+  ctx.rotate(Math.sin(time * 0.4 + seed) * 0.14);
+
+  const glow = ctx.createRadialGradient(0, -0.12, 0.05, 0, -0.12, 0.62);
+  glow.addColorStop(0, 'rgba(225,255,245,0.42)');
+  glow.addColorStop(1, 'rgba(225,255,245,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(-0.7, -0.8, 1.4, 1.4);
+
+  const width = ctx.lineWidth;
+  const trail = (x: number, length: number, i: number): Pt[] =>
+    [0, 0.25, 0.5, 0.75, 1].map((k): Pt => [
+      x * (1 - k * 0.25) + Math.sin(time * 1.5 + seed - k * 4 + i * 0.6) * 0.06 * k,
+      k * length,
+    ]);
+  ctx.lineWidth = width * 0.7;
+  for (let i = 0; i < 7; i += 1) line(ctx, trail(lerp(-0.86, 0.86, i / 6) * wide, 0.5 + hash(seed + i) * 0.28, i));
+  // Frilly inner arms
+  ctx.globalAlpha = 0.85;
+  for (const [i, x] of [-0.1, 0.02, 0.12].entries()) {
+    const mid = trail(x, 0.44 + i * 0.07, i + 2);
+    const edge = (side: number) => mid.map(([px, py], k): Pt => [px + side * (0.045 - k * 0.009) + (k % 2) * 0.014, py]);
+    shape(ctx, [...edge(-1), ...edge(1).reverse()], i === 1 ? '#e3d3f0' : '#f0e4f3');
+  }
+  ctx.lineWidth = width;
+  const rim: Pt[] = [0.66, 0.33, 0, -0.33, -0.66].map((x, i): Pt => [x * wide, i % 2 ? 0.055 : 0.015]);
+  shape(ctx, [[-wide, 0], [-wide * 0.93, -tall * 0.5], [-wide * 0.52, -tall * 0.91], [0, -tall], [wide * 0.52, -tall * 0.91], [wide * 0.93, -tall * 0.5], [wide, 0], ...rim], color);
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = width * 0.7;
+  for (const s of [-0.55, 0, 0.55]) line(ctx, [[s * wide * 0.45, -tall * 0.8], [s * wide * 0.95, -tall * 0.45], [s * wide * 1.15, -0.03]]);
+};
+
+const kelp: Draw = (ctx, { time, seed }) => {
+  for (let i = 0; i < 4; i += 1) {
+    const x = (i - 1.5) * 0.15;
+    const height = 0.6 + hash(seed + i) * 0.45;
+    const left: Pt[] = [];
+    const right: Pt[] = [];
+    for (let k = 0; k <= 7; k += 1) {
+      const s = k / 7;
+      const sway = Math.sin(s * 5 - time * 1.1 + i + seed) * 0.075 * s;
+      const half = 0.042 * Math.sqrt(1 - s) + 0.004;
+      left.push([x + sway - half, 0.35 - s * (height + 0.35)]);
+      right.push([x + sway + half, 0.35 - s * (height + 0.35)]);
+    }
+    shape(ctx, [...left, ...right.reverse()], i % 2 ? '#5d8f4f' : '#3f7a5a');
+  }
+};
+
 export const props: Record<PropKind, Draw> = {
   island,
   lighthouse,
@@ -220,4 +310,7 @@ export const props: Record<PropKind, Draw> = {
   anemone,
   starfish,
   boat,
+  trawler,
+  jellyfish,
+  kelp,
 };

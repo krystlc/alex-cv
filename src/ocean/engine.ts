@@ -1,6 +1,7 @@
 import { drawCreature, type CreaturePose } from './creatures';
-import { clamp, hash, lerp, mixRgb, smooth } from './ink';
+import { TAU, clamp, hash, lerp, mixRgb, smooth } from './ink';
 import { props, type PropKind } from './props';
+import { paintSky } from './sky';
 import { scenes, type BoatDef, type CreatureDef, type PropDef, type SceneDef, type SceneId } from './scenes';
 import { BAND_COUNT, Water, rgb, type Pointer } from './water';
 
@@ -36,9 +37,11 @@ interface Match<T> {
  * morphs. Otherwise the first leaves by the side it faces while the second
  * comes in from behind, both at full size.
  */
-function match<T extends Slot>(a: T | undefined, b: T | undefined, t: number, drift: number) {
+function match<T extends Slot>(
+  a: T | undefined, b: T | undefined, t: number, drift: number, canMorph = true,
+) {
   const result: Match<T>[] = [];
-  if (a && b && a.band === b.band && (a.facing ?? 1) === (b.facing ?? 1)) {
+  if (canMorph && a && b && a.band === b.band && (a.facing ?? 1) === (b.facing ?? 1)) {
     const k = smooth(t);
     result.push({ a, b, k, x: wrap(lerp(a.x, b.x, k) + drift), facing: a.facing ?? 1 });
     return result;
@@ -157,13 +160,41 @@ export function startOcean(
     });
   }
 
+  function paintJellies(scene: SceneDef, band: number, presence: number, ink: string) {
+    const { jellies } = scene;
+    if (!jellies || presence <= 0) return;
+    const sink = (1 - smooth(presence)) * water.h * 0.5;
+    ctx!.strokeStyle = 'rgba(235,255,250,0.75)';
+    ctx!.lineWidth = lineWidth * 0.8;
+    jellies.forEach((j, i) => {
+      if (j.band !== band) return;
+      const size = j.size * unit;
+      // Each beat of the bell lifts it a little before it settles again.
+      const x = (j.x + Math.sin(time * 0.16 + i * 2.1) * 0.025) * water.w;
+      const y = j.y * water.h + sink + Math.sin(time * 0.33 + i * 1.8) * unit * 0.02 - Math.sin(time * 1.5 + (i + 1) * 1.7) * size * 0.035;
+      stamp('jellyfish', x, y, 0, size, 1, ink, i + 1, j.color);
+      for (let b = 0; b < 3; b += 1) {
+        const rise = (time * 0.07 + hash(i * 5 + b)) % 1;
+        const bx = x + (hash(i * 9 + b) - 0.5) * size * 1.8 + Math.sin(time * 1.3 + b * 2 + i) * unit * 0.006;
+        const by = lerp(water.h, water.flowY(band, 0.025, bx / water.w), rise) + sink;
+        ctx!.beginPath();
+        ctx!.arc(bx, by, unit * (0.004 + 0.006 * hash(i + b * 3)) * Math.min(1, (1 - rise) * 8), 0, TAU);
+        ctx!.stroke();
+      }
+    });
+  }
+
   function paintBoats(from: SceneDef, to: SceneDef, band: number, t: number, ink: string) {
     for (let i = 0; i < Math.max(from.boats.length, to.boats.length); i += 1) {
-      for (const { a, b, k, x, facing } of match<BoatDef>(from.boats[i], to.boats[i], t, drift[200 + i] ?? 0)) {
+      const [first, second] = [from.boats[i], to.boats[i]];
+      const moored = (first ?? second).moored;
+      const offset = moored ? Math.sin(time * 0.12) * 0.03 : drift[200 + i] ?? 0;
+      const alike = first === second || (!first?.moored && !second?.moored);
+      for (const { a, b, k, x, facing } of match<BoatDef>(first, second, t, offset, alike)) {
         if (a.band !== band) continue;
         const spot = water.ride(band, lerp(a.depth, b.depth, k), x);
         const rock = Math.sin(time * 1.1 + i * 2.2) * 0.06;
-        stamp('boat', spot.x, spot.y, spot.angle + rock, lerp(a.size, b.size, k) * unit, facing, ink, i);
+        stamp(a.kind ?? 'boat', spot.x, spot.y, spot.angle + rock, lerp(a.size, b.size, k) * unit, facing, ink, i);
       }
     }
   }
@@ -199,15 +230,25 @@ export function startOcean(
       if (a) travel(200 + i, lerp(a.facing ?? 1, b.facing ?? 1, t) * 0.005, dt);
     }
 
+    const paintAllProps = (band: number) => {
+      paintProps(from.props, band, from === to ? 1 : 1 - t / 0.55, solid);
+      if (from !== to) paintProps(to.props, band, (t - 0.45) / 0.55, solid);
+    };
+
+    const open = from.sky ? from : to; // the scene with a view of the sky, if any
+    if (open.sky) {
+      const shift = (water.horizon - open.bands[0].y) * water.h;
+      paintSky(ctx!, open.sky, { w: water.w, h: water.h, unit, lineWidth, time, shift, ink: solid });
+    }
+    paintAllProps(-1);
+
     for (let band = 0; band < BAND_COUNT; band += 1) {
       water.paintFill(ctx!, band);
       for (const c of below) if (c.band === band) drawCreature(ctx!, c);
+      paintJellies(from, band, from === to ? 1 : 1 - t / 0.6, solid);
+      if (from !== to) paintJellies(to, band, (t - 0.4) / 0.6, solid);
       water.paintLines(ctx!, band, flow, lineWidth);
-      if (from === to) paintProps(from.props, band, 1, solid);
-      else {
-        paintProps(from.props, band, 1 - t / 0.55, solid);
-        paintProps(to.props, band, (t - 0.45) / 0.55, solid);
-      }
+      paintAllProps(band);
       for (const c of above) if (c.band === band) drawCreature(ctx!, c);
       paintBoats(from, to, band, t, solid);
     }

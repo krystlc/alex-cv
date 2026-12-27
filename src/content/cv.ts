@@ -41,6 +41,8 @@ export interface CvSection {
 export const intro = {
   name: 'Alex Valle',
   initials: 'AV',
+  availability: 'Available for Q1 Projects',
+  experience: '8+ yrs crafting web worlds',
   role: 'Senior Frontend Engineer',
   stack: 'React, Vue and full-stack systems',
   scene: 'beginning' as SceneId,

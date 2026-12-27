@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { intro, sections } from './content/cv';
 import { OceanCanvas } from './ocean/OceanCanvas';
 import { Lettering } from './ui/Lettering';
+import { NavBar } from './ui/NavBar';
 import { Paper } from './ui/Paper';
 import { SectionContent } from './ui/SectionContent';
 
 const order = [intro.scene, ...sections.map(({ scene }) => scene)];
-const navItems = sections.filter(({ nav }) => nav);
 
 /** These scenes are composed on the left, so their text goes on the right. */
 const textOnRight = new Set(['town', 'night']);
@@ -23,20 +23,32 @@ export default function App() {
       <OceanCanvas order={order} />
       <div className="grain" aria-hidden="true" />
 
-      <nav className="nav" aria-label="Sections">
-        <a className="nav__home" href="#top" aria-label={`${intro.initials}, back to top`}>
-          {intro.initials}
-        </a>
-        {navItems.map(({ id, nav }) => (
-          <a key={id} href={`#${id}`}>{nav}</a>
-        ))}
-      </nav>
+      <NavBar />
 
       <main>
         <header id="top" className="hero" data-scene={intro.scene}>
-          <h1><Lettering text={intro.name} /></h1>
-          <p>{intro.role}</p>
-          <p className="hero__stack">{intro.stack}</p>
+          <div className="hero__screen">
+            <div>
+              <p className="hero__availability">{intro.availability}</p>
+              <h1><Lettering text={intro.name} /></h1>
+              <p className="hero__role">{intro.role}</p>
+              <p className="hero__stack">{intro.stack}</p>
+              <div className="hero__actions">
+                <a className="button" href="#experience">Explore Experience</a>
+                <a className="hero__contact" href="#contact">
+                  Get in Touch <span aria-hidden="true">→</span>
+                </a>
+              </div>
+            </div>
+            <div className="hero__foot">
+              <p>{intro.experience}</p>
+              <a href="#about" aria-label="Continue to About">
+                <svg viewBox="0 0 24 28" width="24" height="28" aria-hidden="true">
+                  <path d="M12 3 C12.6 10 11.5 17 12 25 M4 17 C7 19 10 22 12 25 C14 22 17 19 20 17.5" />
+                </svg>
+              </a>
+            </div>
+          </div>
         </header>
 
         {sections.map(({ id, scene, title, content }) => (

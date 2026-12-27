@@ -116,6 +116,16 @@ export class Water {
     return (this.bands[i].y + dev + depth) * this.h;
   }
 
+  /** Resting height of the farthest water, as a fraction of the screen. */
+  get horizon() {
+    return this.bands[0].y;
+  }
+
+  /** Once the horizon has left the screen, its crests are kept out as well. */
+  private edgeDepth(i: number) {
+    return i === 0 ? -0.12 * smooth((0.1 - this.bands[0].y) / 0.2) : 0;
+  }
+
   /** Point and heading for something riding a flow line. */
   ride(i: number, depth: number, x: number) {
     const y = this.flowY(i, depth, x);
@@ -197,17 +207,12 @@ export class Water {
     gradient.addColorStop(0, css(b.left));
     gradient.addColorStop(1, css(b.right));
 
-    if (i === 0) {
-      ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, w, h);
-      return;
-    }
-    const edge = this.trace(i, 0, 0, i);
+    const edge = this.trace(i, this.edgeDepth(i), 0, i);
     const line = new Path2D();
     for (let c = 0; c < edge.length; c += 2) line.lineTo(edge[c], edge[c + 1]);
     // Soft shadow on the layer behind, as if this one were laid on top.
     ctx.strokeStyle = 'rgba(20,10,40,0.022)';
-    for (const width of [0.085, 0.07, 0.055, 0.04, 0.026, 0.013]) {
+    if (i > 0) for (const width of [0.085, 0.07, 0.055, 0.04, 0.026, 0.013]) {
       ctx.lineWidth = width * h;
       ctx.stroke(line);
     }
@@ -221,7 +226,7 @@ export class Water {
   paintLines(ctx: CanvasRenderingContext2D, i: number, ink: string, width: number) {
     const b = this.bands[i];
     ctx.beginPath();
-    if (i > 0) this.brush(ctx, this.trace(i, 0, 0, i), width * 1.45, i);
+    this.brush(ctx, this.trace(i, this.edgeDepth(i), 0, i), width * 1.45, i);
 
     // Stop once a line is hidden everywhere by the band in front.
     const samples = [-0.05, 0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1.05];

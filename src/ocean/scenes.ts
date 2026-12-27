@@ -42,7 +42,7 @@ export interface CreatureDef {
 
 export interface PropDef {
   kind: PropKind;
-  /** Stands behind the edge of the next band, and sinks behind it on exit. */
+  /** Stands behind the edge of the next band, and sinks behind it on exit. -1 is the horizon. */
   band: number;
   x: number;
   size: number;
@@ -57,12 +57,34 @@ export interface BoatDef {
   depth: number;
   size: number;
   facing?: 1 | -1;
+  kind?: 'boat' | 'trawler';
+  /** Stays about where it is instead of sailing on. */
+  moored?: boolean;
+}
+
+export interface JellyDef {
+  band: number;
+  x: number;
+  /** Height on the screen. */
+  y: number;
+  size: number;
+  color?: string;
+}
+
+export interface SkyDef {
+  /** Wash from the top down to the horizon. */
+  colors: [string, string];
+  clouds: { x: number; y: number; size: number; speed: number; color: string }[];
+  gulls: { x: number; y: number; size: number }[];
 }
 
 export interface SceneDef {
   ink: string;
   bands: [BandDef, BandDef, BandDef, BandDef, BandDef, BandDef];
   swirls?: SwirlDef[];
+  /** Seen above band 0 when that band rests below the top of the screen. */
+  sky?: SkyDef;
+  jellies?: JellyDef[];
   /** Under the ink lines. Same slot in two scenes = one creature that morphs. */
   shadows: CreatureDef[];
   /** Over the ink lines. */
@@ -83,26 +105,46 @@ const minnow = (
 const boat = (band: number, x: number, depth: number, size: number, facing: 1 | -1 = 1): BoatDef =>
   ({ band, x, depth, size, facing });
 
-/** Green morning sea: whale, house on an island, little steamers. */
+/** Above the water: clouds and gulls, a fishing boat, jellyfish just below. */
 const beginning: SceneDef = {
-  ink: '#16342f',
+  ink: '#1c3a4c',
+  sky: {
+    colors: ['#a4cde0', '#dcefe2'],
+    clouds: [
+      { x: 0.6, y: 0.47, size: 0.42, speed: 0.004, color: '#f7e3cd' },
+      { x: 0.16, y: 0.46, size: 0.36, speed: 0.005, color: '#fbead2' },
+      { x: 0.93, y: 0.35, size: 0.46, speed: 0.008, color: '#fdf3dd' },
+      { x: 0.08, y: 0.395, size: 0.3, speed: 0.01, color: '#fdf3dd' },
+      { x: 0.7, y: 0.16, size: 0.3, speed: 0.014, color: '#fff9ea' },
+    ],
+    gulls: [{ x: 0.56, y: 0.37, size: 0.05 }, { x: 0.64, y: 0.4, size: 0.038 }, { x: 0.86, y: 0.13, size: 0.045 }],
+  },
   bands: [
-    { y: -0.1, wave: [0.03, 0.8, 0.5], swell: [0.012, 1.7, 0], colors: ['#4c9a78', '#7bb58a'] },
-    { y: 0.24, wave: [0.06, 0.7, 1.2], swell: [0.018, 1.5, 2], colors: ['#5aa583', '#8fc296'] },
-    { y: 0.45, wave: [0.07, 0.75, 3.4], swell: [0.02, 1.7, 1], colors: ['#3f8f86', '#5ea893'] },
-    { y: 0.62, wave: [0.075, 0.85, 5.2], swell: [0.02, 1.9, 4], colors: ['#4d8ba0', '#4f9a98'] },
-    { y: 0.79, wave: [0.06, 0.8, 1.1], swell: [0.018, 1.8, 3], colors: ['#3b7192', '#417f97'] },
-    { y: 0.93, wave: [0.04, 0.9, 3.6], swell: [0.012, 2.1, 0], colors: ['#2c5a7c', '#336a86'] },
+    { y: 0.5, wave: [0.003, 1.6, 0.5], swell: [0.002, 3.1, 0], gap: 0.017, colors: ['#6fb0c4', '#7dbdc6'], speed: 0.5 },
+    { y: 0.55, wave: [0.01, 1.3, 1.2], swell: [0.005, 2.6, 2], gap: 0.022, colors: ['#4f97b5', '#5aa2b8'], speed: 0.5 },
+    { y: 0.61, wave: [0.022, 1.05, 3.4], swell: [0.009, 2.2, 1], gap: 0.027, colors: ['#3d82a8', '#4a8fae'], speed: 0.45 },
+    { y: 0.675, wave: [0.034, 0.9, 5.2], swell: [0.012, 1.9, 4], colors: ['#5f88b4', '#3f749f'], speed: 0.4 },
+    { y: 0.74, wave: [0.036, 0.8, 1.1], swell: [0.014, 1.8, 3], gap: 0.042, colors: ['#3f9a98', '#3a8a9c'] },
+    { y: 0.94, wave: [0.022, 0.9, 3.6], swell: [0.008, 2.1, 0], colors: ['#24527a', '#2a5f84'] },
   ],
-  shadows: [
-    shadow('whale', 0, 0.5, 0.2, 0.52, '#2f8a55', { alpha: 0.95 }),
-    shadow('fish', 2, 0.16, 0.09, 0.2, '#1f5a5c'),
-    shadow('fish', 3, 0.86, 0.1, 0.24, '#24586b'),
-    shadow('fish', 4, 0.5, 0.07, 0.2, '#1f4865'),
-  ],
+  shadows: [],
   fish: [],
-  boats: [boat(0, 0.13, 0.24, 0.085), boat(4, 0.3, 0.03, 0.1), boat(3, 0.56, 0.08, 0.09, -1), boat(1, 0.93, 0.06, 0.08, -1)],
-  props: [{ kind: 'island', band: 1, x: 0.76, size: 0.3, lift: 0.015 }],
+  boats: [
+    { ...boat(1, 0.62, 0.012, 0.21, -1), kind: 'trawler', moored: true },
+    boat(0, 0.2, 0.012, 0.055),
+  ],
+  jellies: [
+    { band: 4, x: 0.15, y: 0.845, size: 0.2, color: '#d9d6f2' },
+    { band: 4, x: 0.33, y: 0.81, size: 0.12 },
+    { band: 4, x: 0.52, y: 0.865, size: 0.13, color: '#d9d6f2' },
+    { band: 4, x: 0.7, y: 0.83, size: 0.11 },
+    { band: 4, x: 0.85, y: 0.855, size: 0.22, color: '#cfe9ee' },
+  ],
+  props: [
+    { kind: 'island', band: -1, x: 0.86, size: 0.42, lift: -0.012 },
+    { kind: 'kelp', band: 4, x: 0.02, size: 0.2 },
+    { kind: 'kelp', band: 4, x: 0.98, size: 0.17 },
+  ],
 };
 
 /** A pale current sweeping past the lighthouse. */

@@ -4,7 +4,8 @@
   --ink: #1b2f38;
   --paper: #fbeecb;
   --letter: #fdf0cf;
-  --accent: #b23f24;
+  --accent: #a93a20;
+  --sea: #1f506e;
   --display: 'Yusei Magic', 'Klee One', cursive;
   --text: 'Klee One', 'Hiragino Maru Gothic ProN', 'Segoe UI', sans-serif;
 
@@ -66,44 +67,81 @@ a:hover {
   border-radius: 4px;
 }
 
-/* Navigation */
+/* Navigation: bare over the sky, on scraps of paper once under water. */
 
-.nav {
+.bar {
   position: fixed;
   z-index: 10;
-  top: 0.9rem;
-  right: 1rem;
+  top: 0;
+  right: 0;
+  left: 0;
   display: flex;
   align-items: center;
-  gap: 0.2rem;
-  padding: 0.15rem 0.55rem;
-  background: var(--paper);
-  border: 2px solid var(--ink);
-  border-radius: 14px 20px 12px 22px / 20px 13px 22px 14px;
+  justify-content: space-between;
+  padding: 0.9rem clamp(0.75rem, 5vw, 5rem);
+  pointer-events: none;
 }
 
-.nav a {
+.bar__home,
+.bar__links,
+.bar__toggle {
+  border: 2px solid transparent;
+  border-radius: 14px 20px 12px 22px / 20px 13px 22px 14px;
+  pointer-events: auto;
+  transition: background-color 0.3s, border-color 0.3s;
+}
+
+.bar--paper .bar__home,
+.bar--paper .bar__links,
+.bar--paper .bar__toggle,
+.bar__toggle[aria-expanded='true'] {
+  background: var(--paper);
+  border-color: var(--ink);
+}
+
+.bar__home {
+  padding: 0.15rem 0.7rem;
+  font-family: var(--display);
+  font-size: 1.7rem;
+  font-weight: 400;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.bar__links {
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.15rem 0.55rem;
+}
+
+.bar__links a {
   padding: 0.4rem 0.6rem;
   color: var(--ink);
-  font-size: 0.95rem;
+  font-size: 1rem;
   text-decoration: none;
   white-space: nowrap;
 }
 
-.nav a:hover {
+.bar__links a:hover {
   color: var(--accent);
 }
 
-.nav .nav__home {
-  color: var(--accent);
-  font-family: var(--display);
-  font-size: 1.25rem;
-  font-weight: 400;
-  line-height: 1.2;
+.bar__toggle {
+  display: none;
+  width: 2.9rem;
+  height: 2.75rem;
+  place-items: center;
+  color: var(--sea);
+  cursor: pointer;
 }
 
-.nav .nav__home:hover {
-  color: var(--ink);
+.bar__toggle path,
+.hero__foot path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* Lettering */
@@ -118,9 +156,7 @@ a:hover {
   display: inline-flex;
 }
 
-h1,
-h2,
-.hero p {
+h2 {
   color: var(--letter);
   font-family: var(--display);
   font-weight: 400;
@@ -129,31 +165,107 @@ h2,
   stroke-linejoin: round;
 }
 
+/* The extra height lets the first scene settle before it starts to turn. */
 .hero {
-  display: flex;
   min-height: 125svh;
-  flex-direction: column;
-  justify-content: center;
-  /* The extra height lets the first scene settle before it starts to turn. */
-  padding: 6rem clamp(1.25rem, 7vw, 7rem) calc(4rem + 25svh);
 }
 
-h1 {
-  margin: 0 0 1.5rem;
-  font-size: clamp(3.8rem, 12.5vw, 11rem);
-  line-height: 1;
-  -webkit-text-stroke-width: 0.075em;
+.hero__screen {
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: clamp(4.4rem, 11svh, 6.5rem) clamp(1.4rem, 5.8vw, 5.8rem) 1.6rem;
 }
 
 .hero p {
   margin: 0;
-  font-size: clamp(1.5rem, 3vw, 2.5rem);
-  line-height: 1.35;
-  -webkit-text-stroke-width: 0.22em;
 }
 
-.hero .hero__stack {
-  font-size: clamp(1.15rem, 2vw, 1.6rem);
+.hero .hero__availability {
+  color: var(--sea);
+  font-size: clamp(1rem, 1.4vw, 1.15rem);
+}
+
+h1 {
+  margin: 0.1rem 0 0.2rem;
+  color: var(--sea);
+  font-family: var(--display);
+  font-size: clamp(2.7rem, min(7vw, 11svh), 5.6rem);
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.hero__role {
+  font-size: clamp(1.3rem, min(5.9vw, 5svh), 2.3rem);
+  line-height: 1.25;
+}
+
+.hero__stack {
+  font-size: clamp(1.05rem, 1.7vw, 1.3rem);
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.4rem;
+  margin-top: clamp(0.8rem, 2.4svh, 1.6rem);
+}
+
+.button {
+  padding: 0.6rem 1.5rem;
+  color: #fff8e8;
+  background: var(--accent);
+  border: 2px solid var(--ink);
+  border-radius: 24px 30px 22px 32px / 30px 23px 32px 24px;
+  font-size: 1.1rem;
+  text-decoration: none;
+}
+
+.button:hover {
+  color: #fff8e8;
+  background: var(--sea);
+}
+
+.hero__contact {
+  padding: 0.6rem 0;
+  color: var(--sea);
+  font-size: 1.1rem;
+  text-decoration: none;
+}
+
+.hero__contact:hover {
+  color: var(--accent);
+}
+
+.hero__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--letter);
+  font-size: 1.05rem;
+}
+
+.hero__foot p {
+  -webkit-text-stroke: 0.2em var(--ink);
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+}
+
+.hero__foot a {
+  display: grid;
+  width: 2.9rem;
+  height: 2.9rem;
+  place-items: center;
+  margin-right: -0.6rem;
+  color: var(--letter);
+  animation: beckon 2.4s ease-in-out infinite;
+}
+
+@keyframes beckon {
+  50% { transform: translateY(0.35rem); }
 }
 
 /* Chapters: the empty stretch under each one is where the sea changes. */
@@ -287,42 +399,52 @@ figure > p {
   text-decoration: underline;
 }
 
-@media (max-width: 40rem) {
-  .nav {
-    right: 0.5rem;
-    left: 0.5rem;
-    justify-content: space-between;
-    padding-inline: 0.2rem;
+@media (max-width: 48rem) {
+  .bar__toggle {
+    display: grid;
   }
 
-  .nav a {
-    padding: 0.45rem 0.35rem;
-    font-size: 0.84rem;
+  .bar__links {
+    position: absolute;
+    top: 4.3rem;
+    right: clamp(0.75rem, 5vw, 5rem);
+    display: none;
+    flex-direction: column;
+    min-width: 12rem;
+    padding: 0.6rem;
+    background: var(--paper);
+    border-color: var(--ink);
   }
 
-  .nav .nav__home {
-    font-size: 1.1rem;
+  .bar__links--open {
+    display: flex;
   }
 
-  .hero {
-    justify-content: flex-start;
-    padding-top: 7.5rem;
-  }
-}
-
-@media (max-width: 23rem) {
-  .nav {
-    gap: 0;
+  .bar__links a {
+    padding: 0.65rem 0.9rem;
+    font-size: 1.15rem;
   }
 
-  .nav a {
-    padding-inline: 0.2rem;
-    font-size: 0.76rem;
+  .hero__actions {
+    gap: 0.4rem 0.9rem;
+  }
+
+  .button,
+  .hero__contact {
+    font-size: clamp(0.85rem, 4.2vw, 1.1rem);
+  }
+
+  .button {
+    padding-inline: 1.1em;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .hero__foot a {
+    animation: none;
   }
 }
