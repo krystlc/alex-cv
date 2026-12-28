@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { createRoot, extend, useFrame, useThree } from '@react-three/fiber';
-import { CanvasTexture, Color, Mesh, PlaneGeometry, ShaderMaterial, type IUniform } from 'three';
+import { CanvasTexture, Color, MathUtils, Mesh, PlaneGeometry, ShaderMaterial, type IUniform } from 'three';
 import { getDepth, subscribeDepth } from '../state/depth';
 import { CREST, RAYS_Z, sprites, waves, type SpriteLayer, type WaveLayer } from './layers';
 
@@ -24,19 +24,23 @@ export interface SceneProps {
 /** Seconds of animation so far. It stands still while the tab is hidden. */
 type Time = RefObject<number>;
 
-/** An element's place on the page, in pixels from the page's top left. */
+/** An element's place on the page, in pixels from the page's top left, and its opacity. */
 interface Box {
   x: number;
   y: number;
   width: number;
   height: number;
+  opacity: number;
 }
 
+const PULSE_OPACITY = [0.08, 0.12] as const;
 const MAX_DPR = 1.5;
 const MIN_FPS = 45;
 /** Seconds: how long to let the page settle, then how long to average over. */
 const WARM_UP = 1;
 const SAMPLE = 3;
+/** Seconds: a gap this long is a pause, not a slow frame. */
+const STALL = 1;
 
 const swing = (time: number, period: number) => Math.sin((2 * Math.PI * time) / period);
 
@@ -153,7 +157,7 @@ function useTexture({ name, width, height, small }: SpriteLayer) {
   return texture;
 }
 
-function Sprite({ layer, box, time, opacity }: { layer: SpriteLayer; box: Box; time: Time; opacity: number }) {
+function Sprite({ layer, box, time }: { layer: SpriteLayer; box: Box; time: Time }) {
   const mesh = useRef<Mesh>(null);
   const texture = useTexture(layer);
   const uniforms = useMemo(() => ({ map: { value: texture }, opacity: { value: 1 } }), [texture]);
@@ -164,7 +168,7 @@ function Sprite({ layer, box, time, opacity }: { layer: SpriteLayer; box: Box; t
     const { motion, period, reach, turn, root } = layer;
     const t = time.current;
     const swung = motion ? swing(t, period) : 0;
-    let shown = opacity;
+    let shown = box.opacity;
     if (motion === 'drift') position.x += swung * reach * box.width;
     if (motion === 'bob') position.y += swung * reach * box.height;
     if (motion === 'pulse') {
@@ -172,7 +176,7 @@ function Sprite({ layer, box, time, opacity }: { layer: SpriteLayer; box: Box; t
       const swell = swing(t, period / 2);
       scale.x *= 1 + 0.03 * swell;
       scale.y *= 1 - 0.02 * swell;
-      shown *= 1 + 0.2 * swell;
+      shown = MathUtils.clamp(shown * (1 + 0.2 * swell), ...PULSE_OPACITY);
     }
     if (turn > 0) {
       const angle = (turn * Math.PI / 180) * swing(t, motion === 'bob' ? period * 1.7 : period);
@@ -255,7 +259,7 @@ function measure() {
   const found: Record<string, Box> = {};
   for (const el of document.querySelectorAll<HTMLElement>('[data-layer]')) {
     const { left, top, width, height } = el.getBoundingClientRect();
-    found[el.dataset.layer!] = { x: left, y: top + window.scrollY, width, height };
+    found[el.dataset.layer!] = { x: left, y: top + window.scrollY, width, height, opacity: Number(getComputedStyle(el).opacity) };
   }
   return found;
 }
@@ -265,10 +269,6 @@ function Layers({ onLive, onFail }: SceneProps) {
   const setSize = useThree((state) => state.setSize);
   const setFrameloop = useThree((state) => state.setFrameloop);
   const [boxes, setBoxes] = useState(measure);
-  const [opacities] = useState(() => Object.fromEntries(sprites.map(({ name }) => {
-    const el = findLayer(name);
-    return [name, el ? Number(getComputedStyle(el).opacity) : 1];
-  })));
 
   // Keeps the depth reading, and with it the scroll position, up to date.
   useEffect(() => subscribeDepth(() => {}), []);
@@ -305,6 +305,10 @@ function Layers({ onLive, onFail }: SceneProps) {
     // A long gap means the tab was hidden: carry on from where things stood.
     if (live.current) time.current += Math.min(delta, 0.1);
 
+    if (delta > STALL) {
+      sample.current = { time: -WARM_UP, frames: 0 };
+      return;
+    }
     const s = sample.current;
     s.time += delta;
     if (s.time > 0) s.frames += 1;
@@ -333,7 +337,7 @@ function Layers({ onLive, onFail }: SceneProps) {
       ))}
       {boxes.rays && <Rays box={boxes.rays} time={time} />}
       {sprites.map((layer) => boxes[layer.name] && (
-        <Sprite key={layer.name} layer={layer} box={boxes[layer.name]} time={time} opacity={opacities[layer.name]} />
+        <Sprite key={layer.name} layer={layer} box={boxes[layer.name]} time={time} />
       ))}
     </>
   );
