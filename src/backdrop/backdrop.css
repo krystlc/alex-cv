@@ -1,0 +1,327 @@
+/*
+ * Where the backdrop sits, and how it moves without the canvas. The R3F scene
+ * measures these boxes, so a change here moves both versions.
+ *
+ * Back to front: -3 colour, -2 sprites or canvas, -1 front wave, then the text.
+ * Text is always on the sky or on the water, never on a blend of the two.
+ */
+
+:root {
+  /* The painted water at the foot of the hero, and room for clouds above it. */
+  --waves: max(30svh, 12rem);
+  --clouds: max(24svh, 9.5rem);
+  --kelp: 7rem;
+}
+
+#root {
+  isolation: isolate;
+}
+
+.hero,
+.depths {
+  position: relative;
+}
+
+.sky,
+.sea {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+/* The colours are layers of their own, so the canvas can go between them and the text. */
+.hero::before,
+.depths::before {
+  position: absolute;
+  z-index: -3;
+  inset: 0;
+  content: '';
+}
+
+.hero::before {
+  background: linear-gradient(var(--color-sky-top), var(--color-sky-low));
+}
+
+.depths::before {
+  background: linear-gradient(var(--color-ocean) 45%, var(--color-abyss));
+}
+
+.scene {
+  position: fixed;
+  z-index: -2;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.scene canvas {
+  display: block;
+}
+
+.sprite {
+  position: absolute;
+  width: var(--w);
+  max-width: none;
+  height: auto;
+}
+
+/* Clouds: between the text and the waves, or beside the text where there is room. */
+
+[data-layer='cloud-1'] {
+  --w: min(40vw, 17rem);
+  bottom: calc(var(--waves) + 0.12 * var(--clouds));
+  left: 4%;
+}
+
+[data-layer='cloud-2'] {
+  --w: min(34vw, 14rem);
+  right: 5%;
+  bottom: calc(var(--waves) + 0.42 * var(--clouds));
+}
+
+[data-layer='cloud-3'] {
+  --w: min(26vw, 10rem);
+  bottom: calc(var(--waves) + 0.68 * var(--clouds));
+  left: 38%;
+}
+
+/* Waves, and what floats in them. */
+
+.waves,
+.waterline {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--waves);
+}
+
+.waves {
+  container-type: size;
+}
+
+.waterline {
+  z-index: -1;
+  /* Overlaps the sea by a hair, so no gap shows at any zoom. */
+  bottom: -1px;
+  overflow-x: clip;
+  pointer-events: none;
+}
+
+.wave {
+  position: absolute;
+  left: -4%;
+  width: 108%;
+}
+
+.wave__line {
+  fill: none;
+  stroke: var(--color-sky-top);
+  stroke-opacity: 0.5;
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+
+.wave__line--lower {
+  stroke-opacity: 0.22;
+  transform: translateY(50px);
+}
+
+/* Both are sunk into the wave in front, measured from its lowest point: the
+   island by its uneven bottom 16%, the boat by its painted water. */
+
+[data-layer='cliff-cottage'] {
+  --w: 44vw;
+  top: calc(24cqh - 0.84 * var(--w) * 678 / 900);
+  right: -3%;
+}
+
+[data-layer='tugboat'] {
+  --w: 38vw;
+  top: calc(42cqh - 0.8 * var(--w) * 500 / 790);
+  left: 10%;
+}
+
+/* The sea */
+
+.rays {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 90svh;
+  background: linear-gradient(
+    108deg,
+    transparent 38%, rgb(244 239 230 / 0.07) 44%, transparent 50%,
+    transparent 57%, rgb(244 239 230 / 0.055) 61%, transparent 65%,
+    transparent 70%, rgb(244 239 230 / 0.06) 78%, transparent 86%
+  );
+  mask-image: linear-gradient(transparent, #000 8%, transparent);
+}
+
+[data-layer='jellyfish-1'],
+[data-layer='jellyfish-2'] {
+  --w: 6.5rem;
+  opacity: 0.08;
+}
+
+[data-layer='jellyfish-1'] {
+  top: 26%;
+  right: 2%;
+}
+
+[data-layer='jellyfish-2'] {
+  top: 52%;
+  left: 1%;
+}
+
+/* Hung past the edges the painting is cut off at, by more than it sways. */
+
+[data-layer='kelp-left'],
+[data-layer='kelp-right'] {
+  --w: var(--kelp);
+  bottom: calc(-0.1 * var(--w));
+}
+
+[data-layer='kelp-left'] {
+  left: calc(-0.09 * var(--w));
+}
+
+[data-layer='kelp-right'] {
+  right: calc(-0.09 * var(--w));
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --kelp: clamp(8rem, 15vw, 16rem);
+  }
+
+  [data-layer='jellyfish-1'],
+  [data-layer='jellyfish-2'] {
+    opacity: 0.1;
+  }
+
+  [data-layer='jellyfish-1'] {
+    --w: clamp(8rem, 15vw, 16rem);
+  }
+
+  [data-layer='jellyfish-2'] {
+    --w: clamp(7rem, 12vw, 13rem);
+    left: -3.5vw;
+  }
+
+  [data-layer='cliff-cottage'] {
+    --w: min(34vw, 40svh);
+    right: 2%;
+  }
+
+  [data-layer='tugboat'] {
+    --w: min(26vw, 30svh);
+    left: 24%;
+  }
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --clouds: 4rem;
+  }
+
+  [data-layer='cloud-1'] {
+    --w: min(24vw, 44svh);
+    top: 15%;
+    bottom: auto;
+    left: 64%;
+  }
+
+  [data-layer='cloud-2'] {
+    --w: min(19vw, 34svh);
+    top: 40%;
+    right: auto;
+    bottom: auto;
+    left: 48%;
+  }
+
+  [data-layer='cloud-3'] {
+    --w: min(16vw, 28svh);
+    top: 13%;
+    bottom: auto;
+    left: 46%;
+  }
+
+  [data-layer='cliff-cottage'] {
+    --w: min(27vw, 46svh, 27rem);
+    right: 4%;
+  }
+
+  [data-layer='tugboat'] {
+    --w: min(19vw, 34svh, 19rem);
+    left: 44%;
+  }
+}
+
+/* Motion: `css` moves the sprites, `live` means the canvas has replaced them. */
+
+[data-backdrop='live'] :is(.sprite, .waves .wave, .rays) {
+  visibility: hidden;
+}
+
+/* Each quarter of a swing eases like a sine, starting from rest in the middle. */
+[data-backdrop='css'] :is(.sprite--drift, .sprite--bob, .sprite--pulse, .sprite--sway, .wave),
+:is([data-backdrop='r3f'], [data-backdrop='live']) .wave--front {
+  animation: var(--swing) var(--period) infinite;
+}
+
+.sprite--drift {
+  --swing: drift;
+}
+
+.sprite--bob {
+  --swing: bob;
+}
+
+.sprite--pulse {
+  --swing: pulse;
+}
+
+.sprite--sway {
+  --swing: sway;
+}
+
+.wave {
+  --swing: drift;
+  --reach: 2%;
+}
+
+@keyframes drift {
+  0%, 50%, 100% { transform: none; }
+  0%, 50% { animation-timing-function: ease-out; }
+  25%, 75% { animation-timing-function: ease-in; }
+  25% { transform: translateX(var(--reach)); }
+  75% { transform: translateX(calc(-1 * var(--reach))); }
+}
+
+@keyframes bob {
+  0%, 50%, 100% { transform: none; }
+  0%, 50% { animation-timing-function: ease-out; }
+  25%, 75% { animation-timing-function: ease-in; }
+  25% { transform: translateY(calc(-1 * var(--reach))) rotate(var(--turn)); }
+  75% { transform: translateY(var(--reach)) rotate(calc(-1 * var(--turn))); }
+}
+
+@keyframes pulse {
+  0%, 50%, 100% { transform: none; }
+  0%, 50% { animation-timing-function: ease-out; }
+  25%, 75% { animation-timing-function: ease-in; }
+  25% { transform: translateY(calc(-1 * var(--reach))) scale(1.03, 0.98); }
+  75% { transform: translateY(var(--reach)) scale(0.97, 1.02); }
+}
+
+@keyframes sway {
+  0%, 50%, 100% { transform: none; }
+  0%, 50% { animation-timing-function: ease-out; }
+  25%, 75% { animation-timing-function: ease-in; }
+  25% { transform: rotate(var(--turn)); }
+  75% { transform: rotate(calc(-1 * var(--turn))); }
+}

@@ -93,12 +93,11 @@ function ContactText({ intro, email, links, credit, place }: Contact) {
   );
 }
 
-/** Text set straight onto the water, which pales and calms behind it. */
+/** Text set straight onto the water. */
 export function OpenChapter({ titleId, title, content }: OpenChapterProps) {
-  const deep = content.kind !== 'about' && content.kind !== 'experience';
   return (
-    <div className={`open open--${content.kind}${deep ? ' open--deep' : ''}`}>
-      <div className="open__text" data-calm>
+    <div className={`open open--${content.kind}`}>
+      <div className="open__text">
         <p className="open__eyebrow">{content.eyebrow}</p>
         <h2 id={titleId}><Lettering text={title} /></h2>
         {content.kind === 'about' && <AboutText {...content} />}

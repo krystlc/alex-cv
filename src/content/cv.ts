@@ -1,5 +1,3 @@
-import type { SceneId } from '../ocean/scenes';
-
 interface NextLink {
   label: string;
   href: string;
@@ -64,7 +62,6 @@ export interface CvSection {
   id: string;
   /** Label in the navigation; sections without one are reached by scrolling. */
   nav?: string;
-  scene: SceneId;
   title: string;
   content: About | Experience | Skills | Voices | Contact;
 }
@@ -82,14 +79,12 @@ export const intro = {
   experience: '8+ yrs crafting web worlds',
   role: 'Señor Frontend Engineer',
   stack: 'React, Vue, full-stack and AI agents',
-  scene: 'beginning' as SceneId,
 };
 
 export const sections: CvSection[] = [
   {
     id: 'about',
     nav: 'About',
-    scene: 'lighthouse',
     title: 'Crafting joyful, resilient web worlds',
     content: {
       kind: 'about',
@@ -110,7 +105,6 @@ export const sections: CvSection[] = [
   {
     id: 'experience',
     nav: 'Experience',
-    scene: 'harbour',
     title: 'Voyages & roles',
     content: {
       kind: 'experience',
@@ -144,7 +138,6 @@ export const sections: CvSection[] = [
   {
     id: 'skills',
     nav: 'Skills',
-    scene: 'seabed',
     title: 'Tools of the tide',
     content: {
       kind: 'skills',
@@ -179,7 +172,6 @@ export const sections: CvSection[] = [
   {
     id: 'testimonial',
     nav: 'Kind words',
-    scene: 'night',
     title: 'Notes on the breeze',
     content: {
       kind: 'voices',
@@ -202,7 +194,6 @@ export const sections: CvSection[] = [
   {
     id: 'contact',
     nav: 'Contact',
-    scene: 'home',
     title: 'Say hello',
     content: {
       kind: 'contact',
