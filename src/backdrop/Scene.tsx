@@ -302,7 +302,7 @@ function Layers({ onLive, onFail }: SceneProps) {
 
   // A negative priority runs before the layers do, and leaves the drawing to R3F.
   useFrame((_, delta) => {
-    // A long gap means the tab was hidden: carry on from where things stood.
+    // A long gap is a pause (a hidden tab, sleep, a dialog): carry on from where things stood.
     if (live.current) time.current += Math.min(delta, 0.1);
 
     if (delta > STALL) {

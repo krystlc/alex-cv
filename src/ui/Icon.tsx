@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { IconName } from '../content/cv';
 
-/** Tiny cut-outs in the same ink and colours as the sea. */
+/** Tiny cut-outs with a dark outline. */
 const icons: Record<IconName, ReactNode> = {
   fish: (
     <>

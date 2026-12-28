@@ -118,7 +118,7 @@ The front wave stays in HTML so canvas lag during fast scrolling never shows a s
 | Mode | When | What |
 |---|---|---|
 | Static | `prefers-reduced-motion: reduce`, or no JavaScript | Sprites, no motion |
-| CSS | Touch screens under 768px, Save-Data, `deviceMemory` or `hardwareConcurrency` of 4 or less, or no WebGL2 | Sprites with transform-only CSS motion |
+| CSS | Touch screens with a short edge under 768px, Save-Data, `deviceMemory` or `hardwareConcurrency` of 4 or less, or no WebGL2 | Sprites with transform-only CSS motion |
 | R3F | Everything else | Canvas |
 
 - The prerendered HTML always contains the sprite images. R3F replaces them only
