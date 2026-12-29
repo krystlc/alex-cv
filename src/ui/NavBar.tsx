@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { intro, nav } from '../content/cv';
+import { SpecToggle, type Overlay } from './SpecToggle';
 
 /**
  * Always opaque, so nothing painted ever shows behind its text. The links are a
  * native popover on small screens: that brings Escape, a press outside and
  * focus handling with it, and works without JavaScript.
  */
-export function NavBar() {
+export function NavBar({ specOpen, onSpecChange }: {
+  specOpen: boolean;
+  onSpecChange: (overlay: Overlay | null) => void;
+}) {
   const links = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLElement>(null);
   const [submerged, setSubmerged] = useState(false);
@@ -42,6 +46,7 @@ export function NavBar() {
         ))}
       </div>
       <button className="bar__toggle" type="button" popoverTarget="section-links">Menu</button>
+      <SpecToggle open={specOpen} onChange={onSpecChange} />
     </nav>
   );
 }

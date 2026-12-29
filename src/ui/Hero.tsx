@@ -1,5 +1,6 @@
 import { Sky } from '../backdrop/Sprites';
 import { intro } from '../content/cv';
+import { CopyButton } from './CopyButton';
 import { DepthRail } from './DepthRail';
 
 export function Hero() {
@@ -14,6 +15,9 @@ export function Hero() {
           <p className="hero__stack">{intro.stack}</p>
           <div className="hero__actions">
             <a className="button" href="#systems">Explore Systems</a>
+            <CopyButton file="llms.txt" className="button--ghost tech">
+              Copy llms.txt <span aria-hidden="true">→</span>
+            </CopyButton>
           </div>
         </div>
         <DepthRail />

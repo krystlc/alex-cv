@@ -8,6 +8,8 @@ let server: ViteDevServer
 let html: string
 let text: string
 let cv: typeof import('../src/content/cv.ts')
+let specs: typeof import('../src/content/specs.ts')
+let page: { html: string; jsonLd: object; files: Record<string, string> }
 
 const decode = (s: string) => s.replaceAll('&quot;', '"').replaceAll('&#x27;', "'").replaceAll('&amp;', '&')
 
@@ -21,7 +23,9 @@ before(async () => {
     plugins: [react()],
     server: { middlewareMode: true, hmr: false, ws: false },
   })
-  html = (await server.ssrLoadModule('/src/prerender.ts')).html
+  page = (await server.ssrLoadModule('/src/prerender.ts')) as typeof page
+  html = page.html
+  specs = (await server.ssrLoadModule('/src/content/specs.ts')) as typeof specs
   cv = (await server.ssrLoadModule('/src/content/cv.ts')) as typeof cv
   text = decode(html.replace(/<[^>]+>/g, ''))
 })
@@ -53,4 +57,29 @@ test('shows every skill once, the three excerpts and every system with its spec'
   for (const excerpt of cv.testimonial.excerpts) assert.ok(text.includes(excerpt))
   assert.equal(cv.systems.items.length, 5)
   for (const system of cv.systems.items) assert.ok(text.includes(JSON.stringify(system, null, 2)), system.system)
+})
+
+test('both text files list the same systems as the page, and every job and skill', () => {
+  const names = cv.systems.items.map(({ system, company }) => (company ? `${system}, ${company}` : system))
+  for (const name of ['llms.txt', 'resume.md']) {
+    const file = page.files[name]
+    const section = file.split('## Systems\n')[1].split('\n## ')[0]
+    assert.deepEqual([...section.matchAll(/^### (.+)$/gm)].map(([, title]) => title), names, name)
+    for (const { role, company } of cv.experience.jobs) assert.ok(file.includes(`### ${role}, [${company}]`), company)
+    for (const skill of cv.skills.items) assert.ok(file.includes(skill.name), skill.name)
+    assert.doesNotMatch(file, /undefined|\[object/)
+  }
+})
+
+test('structured data describes a person on a profile page', () => {
+  const data = JSON.parse(JSON.stringify(page.jsonLd))
+  assert.equal(data['@type'], 'ProfilePage')
+  assert.equal(data.mainEntity['@type'], 'Person')
+  assert.equal(data.mainEntity.name, cv.intro.name)
+})
+
+test('spec mode knows every section on the page, in order, as valid JSON', () => {
+  const ids = [...html.matchAll(/<(?:header|section|footer) id="([^"]+)"/g)].map(([, id]) => id)
+  assert.deepEqual(specs.specs.map(({ id }) => id), ids)
+  for (const { spec } of specs.specs) assert.deepEqual(JSON.parse(specs.compactJson(spec)), spec)
 })

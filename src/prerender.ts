@@ -1,7 +1,9 @@
 import { StrictMode, createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import App from './App';
-import { about, contact, experience, intro, site, skillGroups, skills, testimonial } from './content/cv';
+import {
+  about, contact, experience, intro, site, skillGroups, skills, systems, testimonial, workflow, type SkillGroup,
+} from './content/cv';
 
 /*
  * Build-time only (see vite.config.ts). Turns the same content the page shows
@@ -33,32 +35,76 @@ export const jsonLd = {
   },
 };
 
-export const markdown = [
-  `# ${intro.name} — ${site.jobTitle}`,
-  `> ${intro.stack}. ${intro.experience}. ${intro.availability}.`,
-  '## About',
-  ...about.paragraphs,
+const title = `# ${intro.name} — ${site.jobTitle}`;
+
+const aboutSection = ['## About', ...about.paragraphs];
+
+const experienceSection = [
   '## Experience',
   ...experience.jobs.flatMap(({ role, company, href, dates, stack, summary }) => [
     `### ${role}, [${company}](${href})${dates ? ` (${dates})` : ''}`,
     `Stack: ${stack.join(', ')}`,
     summary,
   ]),
+];
+
+const systemsSection = [
+  '## Systems',
+  ...systems.items.flatMap(({ system, company, stack, role, outcome }) => [
+    `### ${system}${company ? `, ${company}` : ''}`,
+    [`- Stack: ${stack.join(', ')}`, ...(role ? [`- Role: ${role}`] : []), `- Outcome: ${outcome}`].join('\n'),
+  ]),
+];
+
+/** As on the page, each skill is listed once, under its first group. */
+const skillsIn = (group: SkillGroup) =>
+  skills.items.filter(({ groups }) => groups[0] === group).map(({ name }) => name).join(', ');
+
+const skillsSection = [
   '## Skills',
-  skillGroups
-    .map((group) => `- **${group}:** ${skills.items.filter(({ groups }) => groups.includes(group)).map(({ name }) => name).join(', ')}`)
-    .join('\n'),
-  '## Recommendations',
-  ...testimonial.excerpts.map((text) => `> “${text}”`),
-  `— ${testimonial.name}, ${testimonial.role} ([source](${testimonial.href}))`,
-  '## Contact',
-  contact.intro,
-  [
-    `- Email: [${contact.email}](mailto:${contact.email})`,
-    `- GitHub: [${contact.github}](${contact.github})`,
-    `- LinkedIn: [${contact.linkedin}](${contact.linkedin})`,
-    `- Website: [${site.url}](${site.url})`,
-  ].join('\n'),
-]
-  .join('\n\n')
-  .concat('\n');
+  skillGroups.map((group) => `- **${group}:** ${skillsIn(group)}`).join('\n'),
+];
+
+const contactLinks = [
+  `- Email: [${contact.email}](mailto:${contact.email})`,
+  `- GitHub: [${contact.github}](${contact.github})`,
+  `- LinkedIn: [${contact.linkedin}](${contact.linkedin})`,
+  `- Website: [${site.url}](${site.url})`,
+].join('\n');
+
+const document = (...blocks: string[]) => `${blocks.join('\n\n')}\n`;
+
+/** The text files, by name. The build writes them and the dev server serves them. */
+export const files = {
+  'llms.txt': document(
+    title,
+    `> ${intro.thesis} ${intro.stack}. ${intro.experience}. ${intro.availability}.`,
+    ...aboutSection,
+    '## Availability',
+    `${intro.availability}. ${contact.intro}`,
+    ...experienceSection,
+    ...systemsSection,
+    '## AI-agent workflow',
+    workflow.outcome,
+    [
+      `- Role: ${workflow.role}`,
+      `- Tools used: ${workflow.stack.join(', ')}`,
+      `- Practices: ${skillsIn('AI')}`,
+      `- In the open: [the spec for this site](${contact.spec}) and [its commit history](${contact.commits})`,
+    ].join('\n'),
+    ...skillsSection,
+    '## Recommendation',
+    ...testimonial.excerpts.map((text) => `> “${text}”`),
+    `— ${testimonial.name}, ${testimonial.role} ([source](${testimonial.href}))`,
+    '## Contact',
+    `${contactLinks}\n- Resume: [${site.url}resume.md](${site.url}resume.md)`,
+  ),
+  'resume.md': document(
+    title,
+    contactLinks,
+    ...aboutSection,
+    ...experienceSection,
+    ...systemsSection,
+    ...skillsSection,
+  ),
+};

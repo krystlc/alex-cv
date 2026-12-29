@@ -82,6 +82,14 @@ export interface System {
   outcome: string;
 }
 
+/** The way of working, not the tools in it: those are other people's work. */
+export const workflow: System = {
+  system: 'Spec-Driven Agent Workflow',
+  stack: ['Claude Code', 'Firstmate', 'no-mistakes', 'SPEC.md'],
+  role: 'Designer & operator',
+  outcome: 'Directs AI agents through an approved spec, isolated workspaces and automated checks; no change merges without human approval.',
+};
+
 export const systems: { title: string; items: System[] } = {
   title: 'Ship Manifests',
   items: [
@@ -111,12 +119,7 @@ export const systems: { title: string; items: System[] } = {
       stack: ['React', 'Tailwind CSS', 'R3F'],
       outcome: 'Prerendered static site; one content source generates the page, JSON-LD and llms.txt.',
     },
-    {
-      system: 'Spec-Driven Agent Workflow',
-      stack: ['Claude Code', 'Firstmate', 'no-mistakes', 'SPEC.md'],
-      role: 'Designer & operator',
-      outcome: 'Directs AI agents through an approved spec, isolated workspaces and automated checks; no change merges without human approval.',
-    },
+    workflow,
   ],
 };
 
@@ -170,6 +173,7 @@ export const contact = {
   intro: 'Open to Q1 senior frontend & design-system roles, or a friendly chat over coastal tea.',
   email: 'alex.valle@gmail.com',
   github: 'https://github.com/krystlc',
+  spec: 'https://github.com/krystlc/alex-cv/blob/main/SPEC.md',
   commits: 'https://github.com/krystlc/alex-cv/commits/main',
   linkedin: 'https://www.linkedin.com/in/alexv',
 };
