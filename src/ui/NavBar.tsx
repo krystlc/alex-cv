@@ -1,57 +1,47 @@
-import { useEffect, useState } from 'react';
-import { intro, sections } from '../content/cv';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { intro, nav } from '../content/cv';
 
-const items = sections.filter(({ nav }) => nav);
-
+/**
+ * Always opaque, so nothing painted ever shows behind its text. The links are a
+ * native popover on small screens: that brings Escape, a press outside and
+ * focus handling with it, and works without JavaScript.
+ */
 export function NavBar() {
-  const [open, setOpen] = useState(false);
-  const [underWater, setUnderWater] = useState(false);
+  const links = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLElement>(null);
+  const [submerged, setSubmerged] = useState(false);
 
+  // Takes the colour of the water once the hero has gone up behind it.
   useEffect(() => {
-    const update = () => setUnderWater(window.scrollY > window.innerHeight * 0.12);
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    return () => window.removeEventListener('scroll', update);
+    const hero = document.getElementById('top');
+    if (!hero || !bar.current) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setSubmerged(!entry.isIntersecting),
+      { rootMargin: `-${bar.current.offsetHeight}px 0px 0px` },
+    );
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, []);
+
+  const close = useCallback(() => {
+    if (links.current?.matches(':popover-open')) links.current.hidePopover();
   }, []);
 
   useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    const onPress = (event: PointerEvent) => {
-      if (!(event.target as Element).closest('.bar')) setOpen(false);
-    };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('pointerdown', onPress);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('pointerdown', onPress);
-    };
-  }, [open]);
+    const roomy = window.matchMedia('(min-width: 48rem)');
+    roomy.addEventListener('change', close);
+    return () => roomy.removeEventListener('change', close);
+  }, [close]);
 
   return (
-    <nav className={underWater ? 'bar bar--paper' : 'bar'} aria-label="Sections">
-      <a className="bar__home" href="#top" aria-label={`${intro.initials}, back to top`} onClick={() => setOpen(false)}>
-        {intro.initials}
-      </a>
-      <button
-        className="bar__toggle"
-        type="button"
-        aria-label="Menu"
-        aria-expanded={open}
-        aria-controls="section-links"
-        onClick={() => setOpen(!open)}
-      >
-        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-          <path d={open ? 'M5 5 L19 19 M19 5 L5 19' : 'M3 6 H21 M3 12 H21 M3 18 H21'} />
-        </svg>
-      </button>
-      <div id="section-links" className={open ? 'bar__links bar__links--open' : 'bar__links'}>
-        {items.map(({ id, nav }) => (
-          <a key={id} href={`#${id}`} onClick={() => setOpen(false)}>{nav}</a>
+    <nav ref={bar} className={submerged ? 'bar bar--sea' : 'bar'} aria-label="Sections">
+      <a className="bar__home" href="#top" aria-label={`${intro.initials}, back to top`}>{intro.initials}</a>
+      <div ref={links} id="section-links" className="bar__links" popover="auto">
+        {nav.map(({ label, href }) => (
+          <a key={href} href={href} onClick={close}>{label}</a>
         ))}
       </div>
+      <button className="bar__toggle" type="button" popoverTarget="section-links">Menu</button>
     </nav>
   );
 }
