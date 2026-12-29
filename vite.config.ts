@@ -53,7 +53,7 @@ function prerender(): Plugin {
   }
 }
 
-/** Text the first screen shows is set in these; the rest can wait for the stylesheet. */
+/** The heading and body fonts. The small technical labels can wait for the stylesheet. */
 const PRELOADED = /(fraunces|plus-jakarta-sans)-latin-wght-normal-[^/]+\.woff2$/
 
 function preloadFonts(): Plugin {
