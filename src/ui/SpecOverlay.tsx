@@ -78,7 +78,8 @@ export function SpecOverlay({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const press = ({ key }: KeyboardEvent) => {
       // An open menu takes Escape first.
-      if (key === 'Escape' && !document.querySelector(':popover-open')) onClose();
+      const menuOpen = 'popover' in HTMLElement.prototype && document.querySelector(':popover-open');
+      if (key === 'Escape' && !menuOpen) onClose();
     };
     window.addEventListener('keydown', press);
     return () => window.removeEventListener('keydown', press);

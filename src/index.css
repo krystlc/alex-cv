@@ -834,8 +834,8 @@ dt {
   }
 }
 
-/* The footer is narrow here, and SPEC MODE would cover its last link. */
-@media (min-width: 48rem) and (max-width: 63.99rem) {
+/* Without this room, SPEC MODE would cover the footer's last link. */
+@media (min-width: 48rem) {
   #root:has(.spec) .footer {
     padding-bottom: 12rem;
   }
