@@ -1,6 +1,7 @@
 import { createServer, defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { inlineCss } from './vite/inline-css.ts'
 
 /** Ships the CV as finished HTML, structured data and llms.txt. */
 function prerender(): Plugin {
@@ -52,26 +53,21 @@ function prerender(): Plugin {
   }
 }
 
-/** Puts the stylesheet in the page: it is small, and a separate request delays the first paint. */
-function inlineCss(): Plugin {
+/** Text the first screen shows is set in these; the rest can wait for the stylesheet. */
+const PRELOADED = /(fraunces|plus-jakarta-sans)-latin-wght-normal-[^/]+\.woff2$/
+
+function preloadFonts(): Plugin {
   return {
-    name: 'inline-css',
+    name: 'preload-fonts',
     apply: 'build',
-    enforce: 'post',
-    generateBundle(_, bundle) {
-      const page = bundle['index.html']
-      if (page?.type !== 'asset') return
-      let html = String(page.source)
-      for (const [file, asset] of Object.entries(bundle)) {
-        if (asset.type !== 'asset' || !file.endsWith('.css')) continue
-        const link = new RegExp(`<link rel="stylesheet"[^>]*href="\\./${file.replaceAll('.', '\\.')}"[^>]*>`)
-        if (!link.test(html)) this.error(`No stylesheet link found for ${file}`)
-        // Any asset paths were relative to assets/; now they are relative to the page.
-        const css = String(asset.source).replace(/url\((["']?)\.\//g, 'url($1./assets/')
-        html = html.replace(link, () => `<style>${css}</style>`)
-        delete bundle[file]
-      }
-      page.source = html
+    transformIndexHtml: {
+      order: 'post',
+      handler: (_, { bundle = {} }) =>
+        Object.keys(bundle).filter((file) => PRELOADED.test(file)).map((file) => ({
+          tag: 'link',
+          attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `./${file}`, crossorigin: true },
+          injectTo: 'head',
+        })),
     },
   }
 }
@@ -82,5 +78,7 @@ export default defineConfig({
   base: './',
   // One page, no client-side routes: unknown paths are honest 404s.
   appType: 'mpa',
-  plugins: [react(), tailwindcss(), prerender(), inlineCss()],
+  plugins: [react(), tailwindcss(), prerender(), preloadFonts(), inlineCss()],
+  // The R3F scene is about 660 kB, and is only fetched after the first paint.
+  build: { chunkSizeWarningLimit: 700 },
 })
