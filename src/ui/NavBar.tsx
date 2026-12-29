@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { intro, nav } from '../content/cv';
 
 /**
@@ -23,9 +23,15 @@ export function NavBar() {
     return () => observer.disconnect();
   }, []);
 
-  const close = () => {
+  const close = useCallback(() => {
     if (links.current?.matches(':popover-open')) links.current.hidePopover();
-  };
+  }, []);
+
+  useEffect(() => {
+    const roomy = window.matchMedia('(min-width: 48rem)');
+    roomy.addEventListener('change', close);
+    return () => roomy.removeEventListener('change', close);
+  }, [close]);
 
   return (
     <nav ref={bar} className={submerged ? 'bar bar--sea' : 'bar'} aria-label="Sections">

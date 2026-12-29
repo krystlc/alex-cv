@@ -170,7 +170,7 @@ h2 {
   font-size: 1.5rem;
 }
 
-/* Laid out in the bar where there is room, whether or not it is open. */
+/* Laid out in the bar where there is room; NavBar closes the open menu there. */
 .bar__links {
   position: static;
   display: flex;
