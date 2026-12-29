@@ -80,6 +80,11 @@ a:hover {
   border-radius: 4px;
 }
 
+main :is(a, summary),
+.footer a {
+  scroll-margin-top: calc(var(--bar) + 0.5rem);
+}
+
 /* Metadata, labels and stacks. */
 .tech {
   font-family: var(--font-technical);
@@ -175,6 +180,7 @@ h2 {
   color: inherit;
   background: none;
   border: 0;
+  overflow: visible;
 }
 
 .bar__links a {
