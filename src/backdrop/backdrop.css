@@ -11,6 +11,9 @@
   --waves: max(30svh, 12rem);
   --clouds: max(24svh, 9.5rem);
   --kelp: 7rem;
+  /* The side margins of the page, and the widest the hero text gets. */
+  --edge: max(clamp(1.4rem, 5.8vw, 5.8rem), (100vw - 84rem) / 2);
+  --hero-text: 36rem;
 }
 
 #root {
@@ -18,12 +21,14 @@
 }
 
 .hero,
-.depths {
+.depths,
+.footer {
   position: relative;
 }
 
 .sky,
-.sea {
+.sea,
+.floor {
   position: absolute;
   z-index: -2;
   inset: 0;
@@ -31,9 +36,15 @@
   pointer-events: none;
 }
 
+/* Reaches above the footer, which can be shorter than the kelp. */
+.floor {
+  top: calc(-1 * var(--kelp));
+}
+
 /* The colours are layers of their own, so the canvas can go between them and the text. */
 .hero::before,
-.depths::before {
+.depths::before,
+.footer::before {
   position: absolute;
   z-index: -3;
   inset: 0;
@@ -46,6 +57,10 @@
 
 .depths::before {
   background: linear-gradient(var(--color-ocean) 45%, var(--color-abyss));
+}
+
+.footer::before {
+  background: var(--color-abyss);
 }
 
 .scene {
@@ -226,7 +241,7 @@
 @media (min-width: 64rem) {
   :root {
     --clouds: 4rem;
-    --beside-text: calc(clamp(1.4rem, 5.8vw, 5.8rem) + 29rem);
+    --beside-text: calc(var(--edge) + var(--hero-text) + 1rem);
   }
 
   [data-layer='cloud-1'] {
@@ -253,7 +268,8 @@
 
   [data-layer='cliff-cottage'] {
     --w: min(27vw, 46svh, 27rem);
-    right: 4%;
+    /* Clear of the depth rail. */
+    right: max(4%, 5.5rem);
   }
 
   [data-layer='tugboat'] {

@@ -80,13 +80,17 @@ export function Sky() {
   );
 }
 
-/** Goes behind everything below the hero. */
+/** Goes behind the sections between the hero and the footer. */
 export function Sea() {
   return (
     <div className="sea" aria-hidden="true">
       <div className="rays" data-layer="rays" />
       {named('jellyfish')}
-      {named('kelp')}
     </div>
   );
+}
+
+/** Goes inside the footer. */
+export function Floor() {
+  return <div className="floor" aria-hidden="true">{named('kelp')}</div>;
 }

@@ -69,6 +69,7 @@ translucent borders and no shadows. Columns: `System Name`, `Stack / Contract`,
 | Department of Defense software, TheIncLab | React, TypeScript | Software Engineer. Delivered mission-critical software; technical lead for junior developers |
 | Booking system, The WELL | Nuxt, PostgreSQL, Redis | Frontend Engineer. High-traffic booking with real-time availability; directed the frontend roadmap |
 | This site | React, Tailwind CSS, R3F | Prerendered static site; one content source generates the page, JSON-LD and `llms.txt` |
+| Spec-Driven Agent Workflow | Claude Code, Firstmate, no-mistakes, SPEC.md | Designer & operator. Directs AI agents through an approved spec, isolated workspaces and automated checks; no change merges without human approval |
 
 **Skills.** All 22 stay, as a `<dl>` with the existing four groups. The filter buttons
 and drawn icons go.
