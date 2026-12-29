@@ -1,5 +1,6 @@
 import { Floor } from '../backdrop/Sprites';
 import { contact } from '../content/cv';
+import { CopyButton } from './CopyButton';
 
 const shown = (url: string) => url.replace(/^https:\/\/(www\.)?/, '');
 
@@ -12,6 +13,7 @@ export function Footer() {
       <p className="chapter__depth tech tech--depth">-100m / OCEAN FLOOR</p>
       <h2 id="contact-title">{title}</h2>
       <p>{intro}</p>
+      <CopyButton file="resume.md">Copy Resume (Markdown)</CopyButton>
       <dl className="footer__links">
         <div>
           <dt className="tech">Email</dt>

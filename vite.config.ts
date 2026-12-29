@@ -3,10 +3,16 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { inlineCss } from './vite/inline-css.ts'
 
-/** Ships the CV as finished HTML, structured data and llms.txt. */
+// Typed by hand: importing the module's type would check browser code as Node.
+interface Page {
+  html: string
+  jsonLd: object
+  files: Record<string, string>
+}
+
+/** Ships the CV as finished HTML, structured data and text files. */
 function prerender(): Plugin {
-  // Typed by hand: importing the module's type would check browser code as Node.
-  let page: { html: string; jsonLd: object; markdown: string }
+  let page: Page
 
   return {
     name: 'prerender-cv',
@@ -23,7 +29,7 @@ function prerender(): Plugin {
         server: { middlewareMode: true, hmr: false, ws: false },
       })
       try {
-        page = (await server.ssrLoadModule('/src/prerender.ts')) as typeof page
+        page = (await server.ssrLoadModule('/src/prerender.ts')) as Page
       } finally {
         await server.close()
       }
@@ -35,7 +41,12 @@ function prerender(): Plugin {
         tags: [
           {
             tag: 'link',
-            attrs: { rel: 'alternate', type: 'text/markdown', href: './llms.txt', title: 'CV as Markdown' },
+            attrs: { rel: 'alternate', type: 'text/markdown', href: './llms.txt', title: 'Summary for AI agents' },
+            injectTo: 'head',
+          },
+          {
+            tag: 'link',
+            attrs: { rel: 'alternate', type: 'text/markdown', href: './resume.md', title: 'Resume as Markdown' },
             injectTo: 'head',
           },
           {
@@ -48,7 +59,31 @@ function prerender(): Plugin {
       }),
     },
     generateBundle() {
-      this.emitFile({ type: 'asset', fileName: 'llms.txt', source: page.markdown })
+      for (const [fileName, source] of Object.entries(page.files)) {
+        this.emitFile({ type: 'asset', fileName, source })
+      }
+    },
+  }
+}
+
+/** Gives the dev server the text files that the build writes, always up to date. */
+function serveTextFiles(): Plugin {
+  return {
+    name: 'serve-text-files',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use(async (request, response, next) => {
+        const name = request.url?.split('?')[0].slice(1) ?? ''
+        if (!/^[a-z]+\.(txt|md)$/.test(name)) return next()
+        try {
+          const { files } = (await server.ssrLoadModule('/src/prerender.ts')) as Page
+          if (!Object.hasOwn(files, name)) return next()
+          response.setHeader('Content-Type', `text/${name.endsWith('.md') ? 'markdown' : 'plain'}; charset=utf-8`)
+          response.end(files[name])
+        } catch (error) {
+          next(error)
+        }
+      })
     },
   }
 }
@@ -78,7 +113,7 @@ export default defineConfig({
   base: './',
   // One page, no client-side routes: unknown paths are honest 404s.
   appType: 'mpa',
-  plugins: [react(), tailwindcss(), prerender(), preloadFonts(), inlineCss()],
+  plugins: [react(), tailwindcss(), prerender(), serveTextFiles(), preloadFonts(), inlineCss()],
   // The R3F scene is about 660 kB, and is only fetched after the first paint.
   build: { chunkSizeWarningLimit: 700 },
 })

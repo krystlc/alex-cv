@@ -128,7 +128,41 @@ h2 {
   text-decoration: underline;
 }
 
-/* Navigation. The third column is kept for the SPEC MODE pill. */
+.button--ghost {
+  color: inherit;
+  background: none;
+  border: 1px solid currentColor;
+}
+
+/* A fixed basis, so that the message never moves the button to another line. */
+.copy {
+  display: flex;
+  flex: 1 1 19rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.copy .button {
+  min-height: 2.75rem;
+  flex: none;
+  cursor: pointer;
+}
+
+.copy__status a {
+  display: inline-block;
+  padding-block: 0.4rem;
+}
+
+/* These buttons need JavaScript; CopyButton leaves a link in its place. */
+@media (scripting: none) {
+  button.button,
+  .spec-toggle {
+    display: none;
+  }
+}
+
+/* Navigation */
 
 .bar {
   position: fixed;
@@ -201,6 +235,26 @@ h2 {
   cursor: pointer;
   font-size: 0.95rem;
   font-weight: 500;
+}
+
+.spec-toggle {
+  min-height: 2.75rem;
+  justify-self: end;
+  padding-inline: 0.9rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.spec-toggle:hover {
+  text-decoration: underline;
+}
+
+.spec-toggle[aria-pressed='true'] {
+  color: var(--color-sky-top);
+  background: var(--color-accent-fill);
+  border-color: var(--color-accent-fill);
 }
 
 /* Hero: the text and the rail end above the clouds and the waves. */
@@ -526,6 +580,10 @@ dt {
   margin-top: 1rem;
 }
 
+.footer .copy {
+  margin-top: 1.5rem;
+}
+
 .footer__links {
   margin-top: 2rem;
   border-bottom: 1px solid var(--line);
@@ -560,9 +618,89 @@ dt {
   text-decoration: underline;
 }
 
+/*
+ * SPEC MODE: a drawing laid over the page. It never takes a press or a scroll.
+ * The bounds scroll with the page; the grid and the readings stay on the screen.
+ */
+
+.spec,
+.spec__bounds {
+  color: var(--color-foam);
+  pointer-events: none;
+}
+
+.spec__bounds {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+}
+
+.spec__box {
+  position: absolute;
+  border: 1px dashed var(--color-foam-muted);
+}
+
+.spec__box--active {
+  border: 2px solid var(--color-accent);
+}
+
+.spec__box span {
+  position: sticky;
+  top: var(--bar);
+  display: block;
+  width: max-content;
+  padding: 0.1rem 0.6rem;
+  background: rgb(6 27 35 / 0.9);
+}
+
+.spec {
+  position: fixed;
+  z-index: 6;
+  inset: var(--bar) 0 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background:
+    linear-gradient(rgb(155 186 194 / 0.09) 1px, transparent 1px) 0 0 / 100% 4rem,
+    linear-gradient(90deg, rgb(155 186 194 / 0.09) 1px, transparent 1px) 0 0 / 4rem 100%;
+}
+
+.spec__panel {
+  padding: 0.75rem 1rem;
+  background: rgb(6 27 35 / 0.9);
+  border-top: 1px solid var(--color-foam-muted);
+}
+
+.spec__readings {
+  display: grid;
+  gap: 0.25rem 1rem;
+  grid-template-columns: 1fr 1fr;
+}
+
+.spec__readings > div {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.spec__readings dd {
+  font-variant-numeric: tabular-nums;
+  text-transform: none;
+}
+
+.spec pre {
+  margin-top: 0.5rem;
+  font-family: var(--font-technical);
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 @media (max-width: 47.99rem) {
   .bar {
-    grid-template-columns: 1fr auto;
+    gap: 0.6rem;
+    grid-template-columns: 1fr auto auto;
   }
 
   .bar__toggle {
@@ -589,6 +727,37 @@ dt {
 }
 
 @media (min-width: 48rem) {
+  /* The panel splits in two, one in each corner. */
+  .spec__panel {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 1rem;
+    background: none;
+    border: 0;
+  }
+
+  .spec__readings,
+  .spec pre {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    background: rgb(6 27 35 / 0.9);
+    border: 1px solid var(--color-foam-muted);
+  }
+
+  .spec__readings {
+    grid-template-columns: 1fr;
+  }
+
+  .spec__readings dt {
+    width: 5.5rem;
+  }
+
+  .spec pre {
+    width: 26rem;
+    font-size: 0.75rem;
+  }
+
   .roles li {
     display: grid;
     align-items: baseline;
@@ -662,6 +831,13 @@ dt {
   .footer {
     padding-inline: max(var(--edge), var(--kelp) + 2rem);
     padding-bottom: 4rem;
+  }
+}
+
+/* Without this room, SPEC MODE would cover the footer's last link. */
+@media (min-width: 48rem) {
+  #root:has(.spec) .footer {
+    padding-bottom: 12rem;
   }
 }
 
