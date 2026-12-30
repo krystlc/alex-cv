@@ -18,13 +18,13 @@ it is decoration, and the page is complete without it.
 | Token | Value | Use |
 |---|---|---|
 | `sky-top` / `sky-low` | `#FAF6EE` / `#DCEAEF` | Hero background, top to bottom |
-| `ocean` | `#0B2D39` | Navigation bar below the hero, until its scene color is known |
+| `ocean` | `#0B2D39` | Fallback for the navigation bar below the hero, under its scene color |
 | `abyss` | `#061B23` | Page background, code blocks and SPEC MODE panels |
 | `ink` / `ink-muted` | `#0F2A33` / `#4F6B75` | Text on light |
 | `foam` / `foam-muted` | `#F4EFE6` / `#9BBAC2` | Text on dark |
 | scene colors | `src/backdrop/scenes.ts` | Water, quiet text and accent of each section. They replace `foam-muted` and `accent` there, and `accent` on the navigation bar and the active spec bounds |
 | `accent` | `#C85235` | Borders, dots, underlines, active spec bounds. Never text |
-| `accent-fill` | `#BE4E32` | Primary button and active SPEC MODE pill, with `#FAF6EE` text |
+| `accent-fill` | `#BE4E32` | Primary button and active SPEC MODE pill, with `#FAF6EE` text. Also the accent in the small-screen menu |
 
 - Headings: Fraunces. Body: Plus Jakarta Sans. Technical text: JetBrains Mono,
   11-12px, uppercase, tracked.

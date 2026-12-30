@@ -18,7 +18,7 @@ You need Node.js 24 and pnpm.
 | `pnpm dev` | Starts the development server |
 | `pnpm typecheck` | Checks the types |
 | `pnpm lint` | Checks the code style |
-| `pnpm test` | Tests the prerendered page and the generated files |
+| `pnpm test` | Tests the prerendered page, the generated files and the drawing rules of the water |
 | `pnpm build` | Checks the types and writes the site to `dist/` |
 | `pnpm preview` | Serves `dist/` on your computer |
 | `pnpm sprites` | Makes the images in `public/assets/` again from `art/sprites/`. This needs `cwebp` |
