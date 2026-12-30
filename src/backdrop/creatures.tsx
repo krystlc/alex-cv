@@ -168,6 +168,109 @@ const Bubbles: Drawing = ({ colors: [ring, shine] }) => (
   </g>
 );
 
+const OCTOPUS_ARMS: Point[][] = [
+  [[92, 116], [62, 128], [34, 118], [16, 134], [26, 150], [36, 142]],
+  [[96, 126], [70, 150], [46, 158], [22, 182], [32, 200], [46, 192]],
+  [[106, 132], [90, 164], [72, 184], [74, 208], [92, 208], [92, 196]],
+  [[118, 134], [116, 166], [112, 192], [122, 212], [136, 204]],
+  [[132, 134], [142, 164], [160, 186], [156, 208], [172, 212]],
+  [[144, 126], [170, 148], [192, 160], [216, 184], [206, 202], [194, 192]],
+  [[148, 116], [178, 126], [204, 116], [226, 130], [218, 148], [206, 142]],
+];
+
+const Octopus: Drawing = ({ id, colors }) => {
+  const [body, light, dark, ink] = colors;
+  return (
+    <>
+      <Shade id={id} colors={colors} />
+      {OCTOPUS_ARMS.map((points, i) => <path key={i} fill={i % 2 ? dark : body} d={limb(points, 25, 5)} />)}
+      <path fill="none" stroke={light} strokeWidth="5" strokeDasharray="0 11" d="M100 138C92 156 80 172 74 188M78 138C62 150 48 156 36 168M146 146C156 164 166 176 168 190" />
+      <path fill={`url(#${id})`} d="M120 8C78 8 58 40 66 74C70 92 82 98 84 112C88 136 104 142 120 142C136 142 152 136 156 112C158 98 170 92 174 74C182 40 162 8 120 8Z" />
+      <path fill={dark} fillOpacity="0.5" stroke="none" d="M96 30a6 7 0 1 0 .1 0ZM124 22a5 5 0 1 0 .1 0ZM146 38a6 7 0 1 0 .1 0ZM112 50a4 5 0 1 0 .1 0Z" />
+      <path fill="none" stroke="#fffaf0" strokeOpacity="0.6" strokeWidth="2.4" d="M76 58C74 40 84 26 98 20" />
+      <path fill="none" strokeWidth="2.2" d="M110 120C116 125 124 125 130 120" />
+      <Eye x={98} y={96} r={11} ink={ink} />
+      <Eye x={141} y={96} r={11} ink={ink} />
+    </>
+  );
+};
+
+const JELLY_ARMS: Point[][] = [
+  [[76, 112], [66, 150], [80, 186], [66, 224], [74, 262]],
+  [[94, 116], [102, 156], [90, 196], [102, 236], [94, 276]],
+  [[112, 116], [106, 152], [120, 192], [108, 230], [118, 266]],
+  [[128, 112], [140, 146], [126, 182], [140, 216], [132, 248]],
+];
+
+/** Carries its own light: a soft glow around the bell. */
+const Jelly: Drawing = ({ id, colors }) => {
+  const [body, light, dark] = colors;
+  return (
+    <>
+      <defs>
+        <radialGradient id={`${id}-glow`}>
+          <stop stopColor={light} stopOpacity="0.5" />
+          <stop offset="0.5" stopColor={body} stopOpacity="0.16" />
+          <stop offset="1" stopColor={body} stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor={light} stopOpacity="0.95" />
+          <stop offset="1" stopColor={body} stopOpacity="0.7" />
+        </linearGradient>
+      </defs>
+      <circle cx="100" cy="100" r="100" fill={`url(#${id}-glow)`} stroke="none" />
+      <path fill="none" stroke={light} strokeOpacity="0.7" strokeWidth="1.8" d="M56 108C44 146 62 176 50 226M146 108C156 142 142 178 152 222M86 114C82 160 92 200 84 246M120 114C126 156 114 206 124 250" />
+      {JELLY_ARMS.map((points, i) => <path key={i} fill={i % 2 ? body : dark} fillOpacity="0.8" strokeWidth="2" d={limb(points, 13, 3)} />)}
+      <path fill={`url(#${id})`} d="M100 38C62 38 42 68 40 104C48 114 56 114 62 106C70 118 80 118 86 108C94 120 106 120 114 108C120 118 130 118 138 106C144 114 152 114 160 104C158 68 138 38 100 38Z" />
+      <path fill="none" stroke={dark} strokeWidth="2" strokeOpacity="0.7" d="M84 48C74 64 70 82 70 98M100 44V100M116 48C126 64 130 82 130 98" />
+      <path fill="none" stroke="#ffffff" strokeOpacity="0.8" strokeWidth="3" d="M54 82C58 66 68 54 80 50" />
+    </>
+  );
+};
+
+const Kelp: Drawing = ({ id, colors }) => {
+  const [body, , dark] = colors;
+  const stem: Point[] = [[74, 300], [62, 240], [84, 170], [64, 100], [80, 18]];
+  return (
+    <>
+      <Shade id={id} colors={colors} />
+      <path fill={dark} d={limb([[104, 304], [118, 250], [104, 200], [122, 140]], 20, 3)} />
+      <path fill={dark} d={limb([[42, 304], [24, 256], [38, 210], [20, 160]], 20, 3)} />
+      {[[69, 268, -1], [67, 238, 1], [75, 204, -1], [83, 170, 1], [77, 138, -1], [67, 106, 1], [70, 74, -1], [76, 46, 1]].map(([x, y, side]) => {
+        const long = 34 + y / 12;
+        const tip = `${n(x + long * side)} ${n(y - long * 1.05)}`;
+        return (
+          <g key={y}>
+            <path
+              fill={side > 0 ? body : `url(#${id})`}
+              d={`M${x} ${y}Q${n(x + long * 1.05 * side)} ${n(y + 4)} ${tip}Q${n(x + 4 * side)} ${n(y - long * 0.95)} ${x} ${y}Z`}
+            />
+            <path fill="none" stroke={dark} strokeWidth="2" d={`M${x} ${y}Q${n(x + long * 0.6 * side)} ${n(y - long * 0.35)} ${n(x + long * 0.86 * side)} ${n(y - long * 0.88)}`} />
+          </g>
+        );
+      })}
+      <path fill={`url(#${id})`} d={limb(stem, 15, 5)} />
+    </>
+  );
+};
+
+const Star: Drawing = ({ id, colors }) => {
+  const [, light] = colors;
+  const at = (i: number, r: number) => {
+    const angle = (i * Math.PI) / 5 + 0.2;
+    return `${n(60 + Math.sin(angle) * r)} ${n(60 - Math.cos(angle) * r)}`;
+  };
+  // Rounded arms: the curve swings out to each tip and back in between.
+  const arms = [0, 2, 4, 6, 8].map((i) => `Q${at(i - 0.35, 50)} ${at(i, 54)}Q${at(i + 0.35, 50)} ${at(i + 1, 23)}`).join('');
+  return (
+    <>
+      <Shade id={id} colors={colors} />
+      <path fill={`url(#${id})`} d={`M${at(-1, 23)}${arms}Z`} />
+      <path fill="none" stroke={light} strokeWidth="5" strokeDasharray="0 9" d={[0, 2, 4, 6, 8].map((i) => `M${at(i, 8)}L${at(i, 44)}`).join('')} />
+    </>
+  );
+};
+
 /** Width and height of each drawing. */
 const kinds: Record<Kind, { draw: Drawing; width: number; height: number }> = {
   fish: { draw: Fish, width: 200, height: 112 },
@@ -175,6 +278,10 @@ const kinds: Record<Kind, { draw: Drawing; width: number; height: number }> = {
   squid: { draw: Squid, width: 160, height: 384 },
   'squid-lying': { draw: SquidLying, width: 384, height: 160 },
   flower: { draw: Flower, width: 180, height: 300 },
+  octopus: { draw: Octopus, width: 240, height: 220 },
+  jelly: { draw: Jelly, width: 200, height: 284 },
+  kelp: { draw: Kelp, width: 140, height: 300 },
+  star: { draw: Star, width: 120, height: 120 },
   bubbles: { draw: Bubbles, width: 76, height: 116 },
 };
 

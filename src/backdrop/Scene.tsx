@@ -238,7 +238,7 @@ function useImage({ name, width, height, small }: SpriteLayer) {
       setTexture(made);
     };
     if (img.complete) copy();
-    // Lazy images load later, and a larger window may swap in the larger file.
+    // It may still be on its way, and a larger window may swap in the larger file.
     img.addEventListener('load', copy);
     return () => {
       img.removeEventListener('load', copy);
@@ -598,8 +598,8 @@ function Layers({ onLive, onFail }: SceneProps) {
   useFrame(({ scene }) => {
     if (live.current) return;
     const drawn = new Set(scene.children.map(({ renderOrder }) => renderOrder));
-    const waiting = sprites.some(({ name, lazy, z }) => {
-      const img = !lazy && findLayer(name) as HTMLImageElement | null;
+    const waiting = sprites.some(({ name, z }) => {
+      const img = findLayer(name) as HTMLImageElement | null;
       return img && !(img.complete && img.naturalWidth === 0) && !drawn.has(z);
     });
     if (waiting) return;

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { scenes } from '../backdrop/scenes';
 import { intro, nav } from '../content/cv';
 import { SpecToggle, type Overlay } from './SpecToggle';
 
@@ -13,17 +14,24 @@ export function NavBar({ specOpen, onSpecChange }: {
 }) {
   const links = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLElement>(null);
-  const [submerged, setSubmerged] = useState(false);
+  const [scene, setScene] = useState<(typeof scenes)[number]>();
 
-  // Takes the colour of the water once the hero has gone up behind it.
+  // Takes the colour of the water of the section that is right below it.
   useEffect(() => {
-    const hero = document.getElementById('top');
-    if (!hero || !bar.current) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setSubmerged(!entry.isIntersecting),
-      { rootMargin: `-${bar.current.offsetHeight}px 0px 0px` },
-    );
-    observer.observe(hero);
+    if (!bar.current) return;
+    const seen = new Set<string>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (isIntersecting) seen.add(target.id);
+        else seen.delete(target.id);
+      }
+      // Several can be in view, and the first one is the highest.
+      setScene(seen.has('top') ? undefined : scenes.find(({ id }) => seen.has(id)));
+    }, { rootMargin: `-${bar.current.offsetHeight + 1}px 0px 0px` });
+    for (const id of ['top', ...scenes.map(({ id }) => id)]) {
+      const section = document.getElementById(id);
+      if (section) observer.observe(section);
+    }
     return () => observer.disconnect();
   }, []);
 
@@ -38,7 +46,7 @@ export function NavBar({ specOpen, onSpecChange }: {
   }, [close]);
 
   return (
-    <nav ref={bar} className={submerged ? 'bar bar--sea' : 'bar'} aria-label="Sections">
+    <nav ref={bar} className={scene ? 'bar bar--sea' : 'bar'} style={{ backgroundColor: scene?.water[1] }} aria-label="Sections">
       <a className="bar__home" href="#top" aria-label={`${intro.initials}, back to top`}>{intro.initials}</a>
       <div ref={links} id="section-links" className="bar__links" popover="auto">
         {nav.map(({ label, href }) => (

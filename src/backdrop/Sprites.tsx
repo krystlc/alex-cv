@@ -35,7 +35,6 @@ function Sprite(layer: SpriteLayer) {
       alt=""
       decoding="async"
       fetchPriority="low"
-      loading={layer.lazy ? 'lazy' : undefined}
       style={motionStyle(layer)}
     />
   );
@@ -244,9 +243,4 @@ export function Passer({ scene }: { scene: string }) {
       <CreatureDrawing {...passer} id={`passer-${scene}`} className="passer__body" />
     </div>
   );
-}
-
-/** Goes inside the footer. */
-export function Floor() {
-  return <div className="floor" aria-hidden="true">{named('kelp')}</div>;
 }

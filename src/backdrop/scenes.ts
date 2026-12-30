@@ -58,7 +58,7 @@ export interface Glints {
   flow: Flow;
 }
 
-export type Kind = 'fish' | 'dart' | 'squid' | 'squid-lying' | 'flower' | 'bubbles';
+export type Kind = 'fish' | 'dart' | 'squid' | 'squid-lying' | 'flower' | 'octopus' | 'jelly' | 'kelp' | 'star' | 'bubbles';
 
 /** How a body bends as it swims: more the farther a part is from the head or root. */
 export interface Wiggle {
@@ -133,6 +133,7 @@ export const frontWave = wave('wave-front', 0.82, 0.034, '#2b939b', '#23858f', 1
 const swim = { motion: 'drift', turn: 0, root: CENTRE } as const;
 const tail = { along: 'x', still: 1, amp: 0.13, cycles: 0.55, period: 1.6 } as const;
 const sway = { motion: undefined, period: 0, reach: 0, turn: 0, root: [0.5, 1] } as const;
+const drape = { along: 'y', still: 0, amp: 0.1, cycles: 0.8 } as const;
 const stem = { along: 'y', still: 1, amp: 0.13, cycles: 0.2 } as const;
 
 const TEAL_INK = '#083945';
@@ -142,6 +143,13 @@ const CORAL = ['#e08f7e', '#f3cbb4', '#bd6259', '#46202a'] as const;
 const SAND = ['#dfb873', '#f3e2b8', '#c1874a', '#4a3018'] as const;
 const MINT = ['#7fc0ae', '#cfeadb', '#43938a', '#0c3d46'] as const;
 const LIME = ['#c3c767', '#e9e7ad', '#87993f', '#33361a'] as const;
+
+/** Three stripes, each from one colour to another; the last ends in the water of its section. */
+const curtain = (id: string, ink: string, colors: string[], flow: Pick<Flow, 'cycles' | 'phase' | 'period'>): Band => ({
+  name: `${id}-curtain`, amp: 0.16, bunch: 4.4, ...flow,
+  fills: [0.18, 0.34, 0.56].map((at, i) => ({ at, color: colors[2 * i], low: colors[2 * i + 1] })),
+  ink: { from: 0.18, to: 0.84, count: 24, color: ink, width: 2, fade: [0.95, 0.9, 0.9, 0.85, 0.7, 0.25] },
+});
 
 export const scenes: Scene[] = [
   {
@@ -171,9 +179,9 @@ export const scenes: Scene[] = [
     glints: { color: '#dcfff3', count: 110, flow: { cycles: 1.7, phase: 0.6, amp: 0.05, bunch: 6, period: 17 } },
     passer: { kind: 'fish', colors: CORAL },
     creatures: [
-      { name: 'about-fish-1', kind: 'fish', colors: CORAL, ...swim, period: 23, reach: 0.22, wiggle: { ...tail, still: 1 } },
-      { name: 'about-fish-2', kind: 'fish', colors: SAND, ...swim, period: 19, reach: 0.3, wiggle: { ...tail, still: 1, period: 1.3 } },
-      { name: 'about-fish-3', kind: 'fish', colors: MINT, ...swim, period: 27, reach: 0.25, wiggle: { ...tail, still: 1, period: 1.9 } },
+      { name: 'about-fish-1', kind: 'fish', colors: CORAL, ...swim, period: 23, reach: 0.22, wiggle: tail },
+      { name: 'about-fish-2', kind: 'fish', colors: SAND, ...swim, period: 19, reach: 0.3, wiggle: { ...tail, period: 1.3 } },
+      { name: 'about-fish-3', kind: 'fish', colors: MINT, ...swim, period: 27, reach: 0.25, wiggle: { ...tail, period: 1.9 } },
       { name: 'about-fish-4', kind: 'dart', colors: MINT, ...swim, period: 21, reach: 0.3, wiggle: { ...tail, period: 1.2 } },
       { name: 'about-bubbles', kind: 'bubbles', colors: ['#e4fff5', '#ffffff', '#bfeee6', '#d6f5ee'], motion: 'bob', period: 9, reach: 0.08, turn: 2, root: CENTRE },
     ],
@@ -183,18 +191,10 @@ export const scenes: Scene[] = [
     water: ['#97406a', '#83385f', '#4c2452'],
     muted: '#f8dfe4',
     accent: '#ffb08e',
-    curtain: {
-      name: 'experience-curtain', cycles: 1.15, phase: 5.2, amp: 0.16, bunch: 4.4, period: 34,
-      fills: [
-        { at: 0.18, color: '#f3ab88', low: '#d9707c' },
-        { at: 0.34, color: '#dd7488', low: '#b14e76' },
-        { at: 0.56, color: '#b24f78', low: '#97406a' },
-      ],
-      ink: { from: 0.18, to: 0.84, count: 24, color: PLUM_INK, width: 2, fade: [0.95, 0.9, 0.9, 0.85, 0.7, 0.25] },
-    },
+    curtain: curtain('experience', PLUM_INK, ['#f3ab88', '#d9707c', '#dd7488', '#b14e76', '#b24f78', '#97406a'], { cycles: 1.15, phase: 5.2, period: 34 }),
     riders: [
-      { name: 'reef-dart-1', kind: 'dart', colors: LIME, ...swim, period: 15, reach: 0.2, level: 0.27, start: 0.16, crossing: 95, wiggle: { ...tail, still: 1, period: 1.1 } },
-      { name: 'reef-dart-2', kind: 'dart', colors: SAND, ...swim, period: 17, reach: 0.2, level: 0.45, start: 0.66, crossing: 120, wiggle: { ...tail, still: 1, period: 1.4 } },
+      { name: 'reef-dart-1', kind: 'dart', colors: LIME, ...swim, period: 15, reach: 0.2, level: 0.27, start: 0.16, crossing: 95, wiggle: { ...tail, period: 1.1 } },
+      { name: 'reef-dart-2', kind: 'dart', colors: SAND, ...swim, period: 17, reach: 0.2, level: 0.45, start: 0.66, crossing: 120, wiggle: { ...tail, period: 1.4 } },
     ],
     body: {
       name: 'experience-body', cycles: 1.05, phase: 2.6, amp: 0.05, bunch: 9.5, period: 56,
@@ -218,24 +218,86 @@ export const scenes: Scene[] = [
     ],
   },
   {
-    // Only its curtain is drawn so far: the section keeps the plain dark water.
     id: 'systems',
-    water: ['#0b2d39', '#0b2d39', '#0b2d39'],
-    muted: '#9bbac2',
-    accent: '#c85235',
-    curtain: {
-      name: 'systems-curtain', cycles: 1.3, phase: 1.1, amp: 0.16, bunch: 4.4, period: 40,
-      fills: [
-        { at: 0.18, color: '#7d74a8', low: '#3d6f86' },
-        { at: 0.34, color: '#3f7f90', low: '#1d5867' },
-        { at: 0.56, color: '#1d5c6b', low: '#0b2d39' },
-      ],
-      ink: { from: 0.18, to: 0.84, count: 24, color: '#071f2a', width: 2, fade: [0.95, 0.85, 0.8, 0.7, 0.45, 0.2] },
-    },
+    water: ['#0d4453', '#0a3947', '#072936'],
+    muted: '#a9cdd3',
+    accent: '#f0906f',
+    curtain: curtain('systems', '#071f2a', ['#7d74a8', '#3d6f86', '#3f7f90', '#1d5867', '#1d5c6b', '#0d4453'], { cycles: 1.3, phase: 1.1, period: 40 }),
     riders: [
-      { name: 'systems-dart-1', kind: 'dart', colors: LIME, ...swim, period: 16, reach: 0.2, level: 0.28, start: 0.24, crossing: 105, wiggle: { ...tail, still: 1, period: 1.2 } },
-      { name: 'systems-dart-2', kind: 'dart', colors: LIME, ...swim, period: 14, reach: 0.2, level: 0.46, start: 0.71, crossing: 88, wiggle: { ...tail, still: 1, period: 1.1 } },
-      { name: 'systems-dart-3', kind: 'dart', colors: CORAL, ...swim, period: 18, reach: 0.2, level: 0.33, start: 0.52, crossing: 120, wiggle: { ...tail, still: 1, period: 1.4 } },
+      { name: 'systems-dart-1', kind: 'dart', colors: LIME, ...swim, period: 16, reach: 0.2, level: 0.28, start: 0.24, crossing: 105, wiggle: { ...tail, period: 1.2 } },
+      { name: 'systems-dart-2', kind: 'dart', colors: LIME, ...swim, period: 14, reach: 0.2, level: 0.46, start: 0.71, crossing: 88, wiggle: { ...tail, period: 1.1 } },
+      { name: 'systems-dart-3', kind: 'dart', colors: CORAL, ...swim, period: 18, reach: 0.2, level: 0.33, start: 0.52, crossing: 120, wiggle: { ...tail, period: 1.4 } },
+    ],
+    // Long and slow.
+    body: {
+      name: 'systems-body', cycles: 0.55, phase: 4.1, amp: 0.05, bunch: 11, period: 95,
+      fills: [
+        { at: 0.3, color: '#05222e', opacity: 0.24 },
+        { at: 0.55, color: '#05202b', opacity: 0.3 },
+        { at: 0.8, color: '#041a24', opacity: 0.4 },
+      ],
+      ink: { from: 0.12, to: 1, count: 26, color: '#02161f', width: 1.8, fade: [0.3, 0.2, 0.2, 0.2, 0.2, 0.25, 0.5, 0.8], margins: 0.7 },
+    },
+    passer: { kind: 'dart', colors: SAND },
+    creatures: [
+      { name: 'deep-octopus', kind: 'octopus', colors: ['#c98274', '#eebfa6', '#8f4d55', '#2c1420'], motion: 'bob', period: 14, reach: 0.06, turn: 3, root: CENTRE, wiggle: { along: 'y', still: 0, amp: 0.07, cycles: 0.6, period: 5 } },
+      { name: 'deep-bubbles', kind: 'bubbles', colors: ['#a9d6da', '#ffffff', '#a9d6da', '#a9d6da'], motion: 'bob', period: 9, reach: 0.08, turn: 2, root: CENTRE },
+      { name: 'deep-fish', kind: 'fish', colors: ['#5f9c9b', '#9cc9bf', '#35706f', '#06222c'], ...swim, period: 26, reach: 0.25, wiggle: { ...tail, period: 2 } },
+    ],
+  },
+  {
+    id: 'skills',
+    water: ['#2b1e4c', '#231741', '#190f33'],
+    muted: '#c9bdec',
+    accent: '#e58c86',
+    curtain: curtain('skills', '#0e0a26', ['#3f6a86', '#3b4a80', '#443f7d', '#352c62', '#372b63', '#2b1e4c'], { cycles: 1.0, phase: 3.4, period: 52 }),
+    riders: [
+      { name: 'skills-dart', kind: 'dart', colors: LILAC, ...swim, period: 18, reach: 0.2, level: 0.4, start: 0.35, crossing: 140, wiggle: { ...tail, period: 1.7 } },
+    ],
+    // Few lines, far apart.
+    body: {
+      name: 'skills-body', cycles: 0.8, phase: 0.3, amp: 0.07, bunch: 7, period: 80,
+      fills: [{ at: 0.45, color: '#120a2a', opacity: 0.3 }, { at: 0.75, color: '#0f0825', opacity: 0.4 }],
+      ink: { from: 0.16, to: 0.98, count: 10, color: '#0b0620', width: 1.8, fade: [0.3, 0.25, 0.25, 0.4, 0.8], margins: 0.7 },
+    },
+    creatures: [
+      { name: 'dusk-fish-1', kind: 'fish', colors: ['#7a6bab', '#ada0cf', '#524584', '#0e0a26'], ...swim, period: 25, reach: 0.25, wiggle: { ...tail, period: 2 } },
+      { name: 'dusk-fish-2', kind: 'fish', colors: ['#6377a8', '#97a9cc', '#43527f', '#0e0a26'], ...swim, period: 31, reach: 0.3, wiggle: { ...tail, period: 2.3 } },
+    ],
+  },
+  {
+    id: 'testimonial',
+    water: ['#11173a', '#0c112c', '#080b1f'],
+    muted: '#aeb9e0',
+    accent: '#e58c86',
+    curtain: curtain('testimonial', '#060818', ['#4b4084', '#2f2c66', '#2d3069', '#1d2250', '#1d2350', '#11173a'], { cycles: 1.2, phase: 0.2, period: 60 }),
+    body: {
+      name: 'testimonial-body', cycles: 0.7, phase: 5, amp: 0.06, bunch: 8, period: 100,
+      fills: [{ at: 0.5, color: '#04060f', opacity: 0.35 }],
+      ink: { from: 0.2, to: 1, count: 12, color: '#03050f', width: 1.8, fade: [0.4, 0.3, 0.3, 0.6, 0.9], margins: 0.8 },
+    },
+    creatures: [
+      { name: 'glow-jelly-1', kind: 'jelly', colors: ['#7fc9dc', '#d8fbff', '#4a7fb0', '#12204a'], motion: 'bob', period: 12, reach: 0.06, turn: 3, root: CENTRE, wiggle: { ...drape, period: 5.5 } },
+      { name: 'glow-jelly-2', kind: 'jelly', colors: ['#c49be0', '#fbe6ff', '#8560b0', '#22144a'], motion: 'bob', period: 15, reach: 0.07, turn: 3, root: CENTRE, wiggle: { ...drape, period: 6.5 } },
+      { name: 'glow-jelly-3', kind: 'jelly', colors: ['#7fc9dc', '#d8fbff', '#4a7fb0', '#12204a'], motion: 'bob', period: 13, reach: 0.08, turn: 3, root: CENTRE, wiggle: { ...drape, period: 5 } },
+    ],
+  },
+  {
+    id: 'contact',
+    water: ['#081521', '#061019', '#040a10'],
+    muted: '#9bbac2',
+    accent: '#d8694c',
+    curtain: curtain('contact', '#02060c', ['#28305c', '#1a2a48', '#182c44', '#0f2031', '#0f2232', '#081521'], { cycles: 0.9, phase: 2.5, period: 70 }),
+    body: {
+      name: 'contact-body', cycles: 0.75, phase: 1.9, amp: 0.025, bunch: 10, period: 140,
+      // The floor itself.
+      fills: [{ at: 0.88, color: '#132a35', low: '#0b1a22' }],
+      ink: { from: 0.88, to: 0.97, count: 4, color: '#010408', width: 1.8, fade: [0.9, 0.7, 0.6] },
+    },
+    creatures: [
+      { name: 'floor-kelp-1', kind: 'kelp', colors: ['#2f6b5f', '#4e8f74', '#1c463f', '#02090c'], ...sway, wiggle: { ...stem, period: 13 } },
+      { name: 'floor-kelp-2', kind: 'kelp', colors: ['#2a5a5c', '#46807a', '#183b3d', '#02090c'], ...sway, wiggle: { ...stem, period: 11 } },
+      { name: 'floor-star', kind: 'star', colors: ['#a5574d', '#cf8a6e', '#7a3b38', '#12080a'], ...sway },
     ],
   },
 ];

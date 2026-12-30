@@ -18,10 +18,11 @@ it is decoration, and the page is complete without it.
 | Token | Value | Use |
 |---|---|---|
 | `sky-top` / `sky-low` | `#FAF6EE` / `#DCEAEF` | Hero background, top to bottom |
-| `ocean` | `#0B2D39` | -40m |
-| `abyss` | `#061B23` | -100m |
+| `ocean` | `#0B2D39` | Navigation bar below the hero, until its scene color is known |
+| `abyss` | `#061B23` | Page background, code blocks and SPEC MODE panels |
 | `ink` / `ink-muted` | `#0F2A33` / `#4F6B75` | Text on light |
 | `foam` / `foam-muted` | `#F4EFE6` / `#9BBAC2` | Text on dark |
+| scene colors | `src/backdrop/scenes.ts` | Water, quiet text and accent of each section. They replace `foam-muted` and `accent` there |
 | `accent` | `#C85235` | Borders, dots, underlines, active spec bounds. Never text |
 | `accent-fill` | `#BE4E32` | Primary button and active SPEC MODE pill, with `#FAF6EE` text |
 
@@ -90,43 +91,69 @@ must start inside the click handler, or Safari can refuse it.
 ### Keeping text readable
 
 The waterline is fixed to the bottom of the hero and scrolls with the page. A plain
-CSS layer paints the sky above it and the ocean-to-abyss gradient below it. Text is
+CSS layer paints the sky above it and the water of each section below it. Text is
 therefore always on light or on dark, never on a blend, even with no JavaScript.
 
-Back to front: CSS colour, sprites or canvas, front wave (inline SVG in HTML), text.
+Back to front: CSS color, drawings or canvas, front wave (inline SVG in HTML), text.
 The front wave stays in HTML so canvas lag during fast scrolling never shows a seam.
+One creature can cross a section title. It is above the text and ignores the pointer.
 
-### Layers
+Contrast of all text is 4.5:1 or more over every color, line and ray. The ink lines and
+the shades are always darker than the water, so they never make light text harder to read.
+
+### Scenes
+
+Each section is a scene of its own. `src/backdrop/scenes.ts` describes all of them as
+data, and the still version and the canvas both draw from it.
+
+| Section | Water | What is in it |
+|---|---|---|
+| About | Bright teal | Sun rays, light on the surface, small fish |
+| Experience | Rose and plum | Squid, sea flowers |
+| Systems | Deep teal | Long slow streams, octopus |
+| Skills | Dark violet | Few lines, two fish |
+| Kind words | Near dark | Glowing jellyfish |
+| Contact | Almost black | The ocean floor, kelp, a sea star |
+
+- Light rays and surface light are in About only. The scenes after Experience become
+  darker one by one.
+- The water, light, lines and creatures are drawn in code: no raster images.
+- **Streams.** `src/backdrop/streams.ts` holds one formula for all lines. The still version
+  samples it to make SVG paths, and the shader contains the same formula. Time and
+  depth change the frequency and the height of the waves; the pointer does not. Lines of
+  one band never cross: `crowding` stays below 1, and a test checks this.
+- Lines are strong above and below the text and at the sides, and faint behind the text.
+- **Curtain.** A band of streams rises over the end of a section. It hides the change of
+  color, and its last color is the top color of the section that it opens.
+- **Creatures** are SVG drawings in `src/backdrop/creatures.tsx`. They stay in the margins
+  and in open water. They never cover body text.
+- The navigation bar takes the color of the section below it.
+
+### Surface
 
 | Layer | Placement | Motion |
 |---|---|---|
 | Clouds 1-3 | Right of the hero text; on phones, between text and waves | Drift within a fixed range, never behind text or the rail |
-| Waves 1-4, plus front wave | Bottom 30% of the hero | Gentle sine sway |
+| Waves 1-4, plus front wave | Bottom 30% of the hero | Same formula as the streams; the front wave sways |
 | Cottage | Far right, between waves 1 and 2 | None |
 | Tugboat | Between waves 2 and 3 | `Math.sin(t)` bob and slight tilt |
-| Light rays | Ocean zone | Slow opacity change |
-| Jellyfish 1-2 | Outer margins of the ocean zone | Drift and pulse |
-| Kelp left and right | Bottom corners of the footer | Sway from the root, at most 2 degrees |
 
 - Waves always cover the bottom 15% of the tugboat and the bottom 16% of the cottage.
-- Kelp overhangs its cut edges by at least 4%. It never overlaps footer text; on
-  phones the footer leaves clear space for it below the text.
-- Jellyfish opacity is 8-12%, and 8% on phones. Where rays overlap them behind text,
-  the combined opacity stays at or below 12%.
 
 ### Rendering modes
 
 | Mode | When | What |
 |---|---|---|
-| Static | `prefers-reduced-motion: reduce`, or no JavaScript | Sprites, no motion |
-| CSS | Touch screens with a short edge under 768px, Save-Data, `deviceMemory` or `hardwareConcurrency` of 4 or less, or no WebGL2 | Sprites with transform-only CSS motion |
+| Static | `prefers-reduced-motion: reduce`, touch screens with a short edge under 768px, or no JavaScript | The same picture, with no motion |
+| CSS | Save-Data, `deviceMemory` or `hardwareConcurrency` of 4 or less, or no WebGL2 | The same picture, with transform-only CSS motion |
 | R3F | Everything else | Canvas |
 
-- The prerendered HTML always contains the sprite images. R3F replaces them only
+- The prerendered HTML always contains the images and drawings. R3F replaces them only
   after it has drawn its first frame.
-- R3F textures use those same `<img>` elements, so nothing downloads twice.
+- R3F textures use those same `<img>` and `<svg>` elements, so nothing downloads twice.
+  Creatures become textures at their exact size on the screen.
 - If R3F averages under 45fps for 3 seconds, switch to CSS mode for the visit.
-- Pause when the tab is hidden. Cap pixel ratio at 1.5. Respond live if the
+- Pause when the tab is hidden. Cap pixel ratio at 2. Respond live if the
   reduced-motion setting changes.
 
 ### Keeping R3F out of prerendering and first paint
@@ -143,9 +170,8 @@ The front wave stays in HTML so canvas lag during fast scrolling never shows a s
 
 - Originals: `art/sprites/<name>.webp`, committed but not deployed.
 - Served: `public/assets/<name>.webp` (large) and `<name>-sm.webp` (small).
-- `scripts/encode-sprites.mjs` holds the crops and settings and rebuilds all 18 files.
-- `<img>` uses `srcset` and `sizes`, with explicit width and height. Images below the
-  hero use `loading="lazy"`.
+- `scripts/encode-sprites.mjs` holds the crops and settings and rebuilds all 10 files.
+- `<img>` uses `srcset` and `sizes`, with explicit width and height.
 
 ### Budgets
 
@@ -154,7 +180,6 @@ The front wave stays in HTML so canvas lag during fast scrolling never shows a s
 | First-load JavaScript | 80 KB gzip |
 | Scene file, loaded after first paint | 190 KB gzip |
 | Hero sprites | 120 KB small, 350 KB large |
-| All sprites | 300 KB small, 850 KB large |
 
 ## 5. Depth and SPEC MODE
 
@@ -189,7 +214,7 @@ preload), `index.html` (fonts), `src/index.css` (tokens), `src/App.tsx`,
 - `dist/index.html` has the sprite images, no `<canvas>`, and no reference to the scene file.
 - The scene file is requested only after first paint, and never in static or CSS mode.
 - Served under `/alex-cv/`, there are no 404s, console errors or hydration warnings.
-- Tugboat water, the island edge and kelp cuts stay hidden through a full motion cycle
+- Tugboat water and the island edge stay hidden through a full motion cycle
   at 390, 768, 1440 and 1920px.
 - Budgets are met. Typecheck, lint and build pass.
 
@@ -218,8 +243,8 @@ them in the 3A components.
 hero) and matching alt text, and `--nojekyll` in the deploy script.
 **Accept when:**
 - No overflow, clipping or art behind hero text at 390, 768, 1440 and 1920px.
-- Text contrast is at least 4.5:1, measured on screenshots, including over jellyfish and rays.
-- R3F holds 60fps on a desktop. CSS mode holds 60fps on a real mid-range phone.
+- Text contrast is at least 4.5:1, measured on screenshots, including over streams and rays.
+- R3F holds 60fps on a desktop. Phones show no movement.
 - Reduced motion shows no movement. With JavaScript off, all content is readable.
 - Lighthouse mobile: accessibility and SEO 100, performance 90 or more.
 - Typecheck, lint and build pass. Deployment is a separate, approved step.

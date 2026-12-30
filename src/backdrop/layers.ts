@@ -8,9 +8,7 @@ export type Motion =
   /** From side to side. */
   | 'drift'
   /** Up and down with a slight tilt, like a moored boat. */
-  | 'bob'
-  /** Turning about the root. */
-  | 'sway';
+  | 'bob';
 
 export interface Moving {
   motion?: Motion;
@@ -35,8 +33,6 @@ export interface SpriteLayer extends Moving {
   sizes: string;
   /** Distance from the viewer: a higher layer covers a lower one. */
   z: number;
-  /** Loaded only when the reader comes near it. */
-  lazy?: boolean;
 }
 
 export const CENTRE = [0.5, 0.5] as const;
@@ -61,13 +57,5 @@ export const sprites: SpriteLayer[] = [
   {
     name: 'tugboat', width: 790, height: 500, small: 400, sizes: '(min-width: 1024px) 19vw, 33vw',
     z: 13, motion: 'bob', period: 2 * Math.PI, reach: 0.025, turn: 1.2, root: [0.5, 0.85],
-  },
-  {
-    name: 'kelp-left', width: 550, height: 1074, small: 280, sizes: '(min-width: 768px) 15vw, 90px',
-    z: 91, lazy: true, motion: 'sway', period: 12, reach: 0, turn: 1.8, root: [0, 1],
-  },
-  {
-    name: 'kelp-right', width: 550, height: 1063, small: 280, sizes: '(min-width: 768px) 15vw, 90px',
-    z: 92, lazy: true, motion: 'sway', period: 14, reach: 0, turn: 1.8, root: [1, 1],
   },
 ];

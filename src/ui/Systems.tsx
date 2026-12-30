@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
-import { Water } from '../backdrop/Sprites';
+import { sceneStyle } from '../backdrop/scenes';
+import { Passer, Water } from '../backdrop/Sprites';
 import { systems, type System } from '../content/cv';
 
 function Manifest({ system, index }: { system: System; index: number }) {
@@ -42,8 +43,9 @@ function Manifest({ system, index }: { system: System; index: number }) {
 
 export function Systems() {
   return (
-    <section id="systems" className="chapter" aria-labelledby="systems-title">
+    <section id="systems" className="chapter" aria-labelledby="systems-title" style={sceneStyle('systems')}>
       <Water scene="systems" />
+      <Passer scene="systems" />
       <h2 id="systems-title">{systems.title}</h2>
       <div className="manifests">
         {/* Column heads for the eye; each row carries its own labels for everyone else. */}

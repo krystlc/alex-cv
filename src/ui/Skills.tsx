@@ -1,8 +1,11 @@
+import { sceneStyle } from '../backdrop/scenes';
+import { Water } from '../backdrop/Sprites';
 import { skillGroups, skills } from '../content/cv';
 
 export function Skills() {
   return (
-    <section id="skills" className="chapter" aria-labelledby="skills-title">
+    <section id="skills" className="chapter" aria-labelledby="skills-title" style={sceneStyle('skills')}>
+      <Water scene="skills" />
       <h2 id="skills-title">{skills.title}</h2>
       <dl className="skills">
         {skillGroups.map((group) => (
