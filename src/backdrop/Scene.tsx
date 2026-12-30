@@ -264,11 +264,13 @@ function useDrawing(name: string, width: number, height: number) {
     let made: CanvasTexture | undefined;
     let gone = false;
     const img = new Image();
-    img.onload = () => {
+    const show = (source: CanvasImageSource) => {
       if (gone) return;
-      made = toCanvas(width * dpr, height * dpr, img);
+      made = toCanvas(width * dpr, height * dpr, source);
       setTexture(made);
     };
+    img.onload = () => show(img);
+    img.onerror = () => show(document.createElement('canvas'));
     img.src = `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
     return () => {
       gone = true;
@@ -280,7 +282,7 @@ function useDrawing(name: string, width: number, height: number) {
 }
 
 interface PictureProps {
-  layer: Moving & { wiggle?: Wiggle };
+  layer: Moving & { name: string; wiggle?: Wiggle };
   z: number;
   texture: CanvasTexture | null;
   /** Where it is, at a time in seconds and an angle in radians. */
@@ -329,7 +331,7 @@ function Picture({ layer, z, texture, whereabouts, time }: PictureProps) {
   if (!texture) return null;
   const parts = layer.wiggle ? 20 : 1;
   return (
-    <mesh ref={mesh} position-z={0} renderOrder={z}>
+    <mesh ref={mesh} name={layer.name} position-z={0} renderOrder={z}>
       <planeGeometry args={[1, 1, parts, parts]} />
       <shaderMaterial
         key={texture.uuid}
@@ -532,6 +534,8 @@ function Water({ index, boxes, time }: { index: number; boxes: Record<string, Bo
   );
 }
 
+const animals = scenes.flatMap(({ riders = [], creatures = [] }) => [...riders, ...creatures]);
+
 function measure() {
   const found: Record<string, Box> = {};
   for (const el of document.querySelectorAll<HTMLElement>('[data-layer]')) {
@@ -594,15 +598,15 @@ function Layers({ onLive, onFail }: SceneProps) {
     sample.current = { time: 0, frames: 0 };
   }, -1);
 
-  // Swaps the sprites for the canvas once everything in the hero has been drawn.
+  // Swaps the sprites for the canvas once every picture on the page has been drawn.
   useFrame(({ scene }) => {
     if (live.current) return;
-    const drawn = new Set(scene.children.map(({ renderOrder }) => renderOrder));
-    const waiting = sprites.some(({ name, z }) => {
+    const drawn = new Set(scene.children.map(({ name }) => name));
+    const waiting = sprites.some(({ name }) => {
       const img = findLayer(name) as HTMLImageElement | null;
-      return img && !(img.complete && img.naturalWidth === 0) && !drawn.has(z);
+      return img && !(img.complete && img.naturalWidth === 0) && !drawn.has(name);
     });
-    if (waiting) return;
+    if (waiting || animals.some(({ name }) => boxes[name]?.width > 0 && !drawn.has(name))) return;
     live.current = true;
     requestAnimationFrame(() => onLive(true));
   });

@@ -717,6 +717,7 @@ dt {
     flex-direction: column;
     gap: 0;
     padding: 0.5rem;
+    --color-accent: var(--color-accent-fill);
     color: var(--color-ink);
     background: var(--color-sky-top);
     border: 1px solid var(--color-ink);

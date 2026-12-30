@@ -186,7 +186,7 @@
   top: 0;
   right: 0;
   left: 0;
-  height: min(100svh, 100%);
+  height: min(5 * var(--calm), 100%);
 }
 
 .glints {

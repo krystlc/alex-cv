@@ -22,7 +22,7 @@ it is decoration, and the page is complete without it.
 | `abyss` | `#061B23` | Page background, code blocks and SPEC MODE panels |
 | `ink` / `ink-muted` | `#0F2A33` / `#4F6B75` | Text on light |
 | `foam` / `foam-muted` | `#F4EFE6` / `#9BBAC2` | Text on dark |
-| scene colors | `src/backdrop/scenes.ts` | Water, quiet text and accent of each section. They replace `foam-muted` and `accent` there |
+| scene colors | `src/backdrop/scenes.ts` | Water, quiet text and accent of each section. They replace `foam-muted` and `accent` there, and `accent` on the navigation bar and the active spec bounds |
 | `accent` | `#C85235` | Borders, dots, underlines, active spec bounds. Never text |
 | `accent-fill` | `#BE4E32` | Primary button and active SPEC MODE pill, with `#FAF6EE` text |
 
@@ -149,7 +149,7 @@ data, and the still version and the canvas both draw from it.
 | R3F | Everything else | Canvas |
 
 - The prerendered HTML always contains the images and drawings. R3F replaces them only
-  after it has drawn its first frame.
+  after it has drawn all that are visible.
 - R3F textures use those same `<img>` and `<svg>` elements, so nothing downloads twice.
   Creatures become textures at their exact size on the screen.
 - If R3F averages under 45fps for 3 seconds, switch to CSS mode for the visit.

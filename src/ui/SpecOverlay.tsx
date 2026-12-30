@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { scenes } from '../backdrop/scenes';
 import { compactJson, specs } from '../content/specs';
 import { useDepth } from '../state/depth';
 
@@ -89,7 +90,11 @@ export function SpecOverlay({ onClose }: { onClose: () => void }) {
     <>
       <div className="spec__bounds" aria-hidden="true">
         {layout.boxes.map((box, i) => (
-          <div key={specs[i].id} className={i === active ? 'spec__box spec__box--active' : 'spec__box'} style={box}>
+          <div
+            key={specs[i].id}
+            className={i === active ? 'spec__box spec__box--active' : 'spec__box'}
+            style={{ ...box, '--color-accent': scenes.find(({ id }) => id === specs[i].id)?.accent } as CSSProperties}
+          >
             <span className="tech tech--depth">
               {`<${specs[i].component}> ${Math.round(box.width)} × ${Math.round(box.height)}`}
             </span>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { scenes } from '../backdrop/scenes';
 import { intro, nav } from '../content/cv';
 import { SpecToggle, type Overlay } from './SpecToggle';
@@ -46,7 +46,12 @@ export function NavBar({ specOpen, onSpecChange }: {
   }, [close]);
 
   return (
-    <nav ref={bar} className={scene ? 'bar bar--sea' : 'bar'} style={{ backgroundColor: scene?.water[1] }} aria-label="Sections">
+    <nav
+      ref={bar}
+      className={scene ? 'bar bar--sea' : 'bar'}
+      style={{ backgroundColor: scene?.water[1], '--color-accent': scene?.accent } as CSSProperties}
+      aria-label="Sections"
+    >
       <a className="bar__home" href="#top" aria-label={`${intro.initials}, back to top`}>{intro.initials}</a>
       <div ref={links} id="section-links" className="bar__links" popover="auto">
         {nav.map(({ label, href }) => (
