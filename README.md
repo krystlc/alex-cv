@@ -1,73 +1,73 @@
-# React + TypeScript + Vite
+# alex-cv
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The portfolio of Alex Valle: https://krystlc.github.io/alex-cv/
 
-Currently, two official plugins are available:
+The site is one static page. The build writes all text as HTML, so the page is
+complete without JavaScript. The painted sea behind the text is decoration.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+[SPEC.md](SPEC.md) is the approved specification. It gives the rules, the design
+tokens, the limits and the acceptance checks.
 
-## React Compiler
+## Commands
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+You need Node.js 24 and pnpm.
 
-## Expanding the ESLint configuration
+| Command | Result |
+|---|---|
+| `pnpm install` | Installs the dependencies |
+| `pnpm dev` | Starts the development server |
+| `pnpm typecheck` | Checks the types |
+| `pnpm lint` | Checks the code style |
+| `pnpm test` | Tests the prerendered page and the generated files |
+| `pnpm build` | Checks the types and writes the site to `dist/` |
+| `pnpm preview` | Serves `dist/` on your computer |
+| `pnpm sprites` | Makes the images in `public/assets/` again from `art/sprites/`. This needs `cwebp` |
+| `pnpm run deploy` | Publishes `dist/` to the `gh-pages` branch |
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Change the content
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+`src/content/cv.ts` is the only source of CV facts. The build makes these items
+from it:
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- the page
+- the structured data (JSON-LD)
+- `llms.txt`, a summary for AI agents
+- `resume.md`, the resume as Markdown
+- the JSON that SPEC MODE shows
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Do not add `llms.txt` or `resume.md` to `public/`.
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+The page title, the description and the social preview text are in `index.html`.
+The social preview image is `public/og.jpg`. If the hero changes, make this image
+again at 1200 × 630 pixels.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Files
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+| Path | Contents |
+|---|---|
+| `src/content/` | The CV facts and the SPEC MODE data |
+| `src/ui/` | The sections and the controls |
+| `src/backdrop/` | The painted sea |
+| `src/state/depth.ts` | The depth, calculated from the scroll position |
+| `src/prerender.ts` | The page and the text files, for the build |
+| `art/sprites/` | The original images. The site does not include them |
+
+## The backdrop
+
+The page selects one of three modes:
+
+| Mode | Used when |
+|---|---|
+| Static | The visitor prefers reduced motion, or JavaScript is off |
+| CSS | The device is a phone or has low power, or WebGL2 is not available |
+| Canvas | All other conditions |
+
+The canvas uses React Three Fiber. The page loads it after the first paint. If the
+canvas is too slow, the page changes to the CSS mode.
+
+## Deployment
+
+1. Get approval for the release.
+2. Run `pnpm typecheck && pnpm lint && pnpm test && pnpm build`.
+3. Run `pnpm preview` and examine the page.
+4. Run `pnpm run deploy`. Include `run`: `pnpm deploy` is a different, built-in command.
