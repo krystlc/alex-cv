@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-/** `static`: nothing moves. `css`: the HTML sprites move. `r3f`: a canvas replaces them. */
+/** `static`: nothing moves. `css`: the HTML drawings move. `r3f`: a canvas replaces them. */
 export type Mode = 'static' | 'css' | 'r3f';
 
 const SLOW_KEY = 'backdrop-slow';
@@ -48,11 +48,11 @@ interface DeviceHints {
 
 function getMode(): Mode {
   const [still, touch, narrow] = queries.map((query) => window.matchMedia(query).matches);
-  if (still) return 'static';
   // A phone on its side is wide, but its screen still has a short edge.
   const phone = touch && (narrow || Math.min(screen.width, screen.height) < 768);
+  if (still || phone) return 'static';
   const { deviceMemory = 8, connection, hardwareConcurrency = 8 } = navigator as Navigator & DeviceHints;
-  if (phone || connection?.saveData || deviceMemory <= 4 || hardwareConcurrency <= 4) return 'css';
+  if (connection?.saveData || deviceMemory <= 4 || hardwareConcurrency <= 4) return 'css';
   return isSlow() || !hasWebGL2() ? 'css' : 'r3f';
 }
 
