@@ -184,16 +184,31 @@ function RayDrawing({ rays: { color, source, beams, fade } }: { rays: Light }) {
 }
 
 function GlintDrawing({ glints }: { glints: Patches }) {
+  const { color, flow } = glints;
   const at = (value: number) => Math.round(value * UNITS);
   return (
-    <svg className="glints" data-layer="glints" viewBox={`0 0 ${UNITS} ${UNITS}`} preserveAspectRatio="none" fill={glints.color}>
-      {placeGlints(glints).map(({ x, y, length, thickness, light }) => (
-        <path
-          key={`${x} ${y}`}
-          fillOpacity={alpha(light)}
-          d={`M${at(x - length / 2)} ${at(y)}q${at(length / 2)} ${at(-thickness)} ${at(length)} 0q${at(-length / 2)} ${at(thickness)} ${at(-length)} 0`}
-        />
-      ))}
+    <svg className="glints" data-layer="glints" viewBox={`0 0 ${UNITS} ${UNITS}`} preserveAspectRatio="none" fill="url(#glint)">
+      <defs>
+        {/* Soft along both edges. */}
+        <linearGradient id="glint" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor={color} stopOpacity="0" />
+          <stop offset="0.35" stopColor={color} />
+          <stop offset="0.65" stopColor={color} />
+          <stop offset="1" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {placeGlints(glints).map(({ x, y, length, thickness, light }) => {
+        const [start, middle, end] = [-0.5, 0, 0.5].map((side) => lineAt(flow, x + side * length, y));
+        // The control point that takes the curve through the middle.
+        const pull = 2 * middle - (start + end) / 2;
+        return (
+          <path
+            key={`${x} ${y}`}
+            fillOpacity={alpha(light)}
+            d={`M${at(x - length / 2)} ${at(start)}Q${at(x)} ${at(pull - thickness)} ${at(x + length / 2)} ${at(end)}Q${at(x)} ${at(pull + thickness)} ${at(x - length / 2)} ${at(start)}`}
+          />
+        );
+      })}
     </svg>
   );
 }

@@ -429,19 +429,19 @@
     right: 11%;
   }
 
-  /* Half out of the picture, in the margin. */
+  /* Whole, in the middle of the margin. */
   [data-layer='reef-squid-2'] {
-    --w: clamp(4rem, 5.6vw, 6.5rem);
+    --w: min(0.72 * var(--edge), 6.5rem);
     display: block;
     top: 40%;
-    right: calc(0.35 * var(--edge) - 0.5 * var(--w));
+    right: calc(0.5 * (var(--edge) - var(--w)));
   }
 
   [data-layer='reef-bubbles'] {
     --w: 2rem;
     display: block;
     top: 31%;
-    right: calc(0.45 * var(--edge) - 0.5 * var(--w));
+    right: calc(0.5 * (var(--edge) - var(--w)));
   }
 
   [data-layer='reef-flower-1'] {
@@ -544,6 +544,8 @@
 }
 
 .passer--about {
+  /* In a grid it would start at the top of the section, not at the title. */
+  top: var(--calm);
   --w: 6.5rem;
   --from: 5rem;
   --to: -6.5rem;

@@ -26,6 +26,8 @@ export interface Ink {
   color: string;
   /** Pixels. */
   width: number;
+  /** Above 1, the lines start close together and end far apart. */
+  pack?: number;
   /** Strength from the first line to the last, at even steps. */
   fade: number[];
   /** Strength at the left and right edges of the page, where there is no text. */
@@ -52,6 +54,8 @@ export interface Rays {
 export interface Glints {
   color: string;
   count: number;
+  /** They lie along the lines of this flow. */
+  flow: Flow;
 }
 
 export type Kind = 'fish' | 'dart' | 'squid' | 'squid-lying' | 'flower' | 'bubbles';
@@ -152,7 +156,7 @@ export const scenes: Scene[] = [
         { at: 0.6, color: '#0a4452', opacity: 0.28 },
         { at: 0.82, color: '#0a3f4d', opacity: 0.4 },
       ],
-      ink: { from: 0.02, to: 1, count: 30, color: TEAL_INK, width: 1.5, fade: [0.6, 0.3, 0.12, 0.1, 0.1, 0.12, 0.2, 0.6, 0.75], margins: 0.45 },
+      ink: { from: 0.01, to: 1, count: 40, pack: 1.6, color: TEAL_INK, width: 1.7, fade: [0.9, 0.8, 0.55, 0.14, 0.1, 0.1, 0.15, 0.6, 0.8], margins: 0.45 },
     },
     rays: {
       color: '#dcfff2',
@@ -162,9 +166,9 @@ export const scenes: Scene[] = [
         { angle: -2, spread: 3.5, light: 0.75 }, { angle: 7, spread: 4.5, light: 1 }, { angle: 18, spread: 3.5, light: 0.7 },
         { angle: 29, spread: 5.5, light: 0.85 }, { angle: 42, spread: 4.5, light: 0.5 },
       ],
-      fade: [[0, 0.42], [0.24, 0.14], [0.55, 0.08], [1, 0]],
+      fade: [[0, 0.45], [0.17, 0.1], [0.55, 0.07], [1, 0]],
     },
-    glints: { color: '#e4fff5', count: 54 },
+    glints: { color: '#dcfff3', count: 110, flow: { cycles: 1.7, phase: 0.6, amp: 0.05, bunch: 6, period: 17 } },
     passer: { kind: 'fish', colors: CORAL },
     creatures: [
       { name: 'about-fish-1', kind: 'fish', colors: CORAL, ...swim, period: 23, reach: 0.22, wiggle: { ...tail, still: 1 } },
@@ -186,7 +190,7 @@ export const scenes: Scene[] = [
         { at: 0.34, color: '#dd7488', low: '#b14e76' },
         { at: 0.56, color: '#b24f78', low: '#97406a' },
       ],
-      ink: { from: 0.18, to: 0.84, count: 18, color: PLUM_INK, width: 2, fade: [0.95, 0.85, 0.8, 0.7, 0.45, 0.12] },
+      ink: { from: 0.18, to: 0.84, count: 24, color: PLUM_INK, width: 2, fade: [0.95, 0.9, 0.9, 0.85, 0.7, 0.25] },
     },
     riders: [
       { name: 'reef-dart-1', kind: 'dart', colors: LIME, ...swim, period: 15, reach: 0.2, level: 0.27, start: 0.16, crossing: 95, wiggle: { ...tail, still: 1, period: 1.1 } },
@@ -201,7 +205,7 @@ export const scenes: Scene[] = [
       ],
       ink: { from: 0.2, to: 1, count: 25, color: '#2b0f2c', width: 1.6, fade: [0.12, 0.13, 0.12, 0.11, 0.12, 0.25, 0.6, 0.7], margins: 0.5 },
     },
-    passer: { kind: 'squid-lying', colors: LILAC },
+    passer: { kind: 'squid-lying', colors: CORAL },
     creatures: [
       { name: 'reef-squid-1', kind: 'squid-lying', colors: LILAC, motion: 'bob', period: 13, reach: 0.09, turn: 3, root: CENTRE, wiggle: { along: 'x', still: 1, amp: 0.12, cycles: 0.7, period: 4.2 } },
       { name: 'reef-squid-2', kind: 'squid', colors: CORAL, motion: 'bob', period: 11, reach: 0.05, turn: 3, root: CENTRE, wiggle: { along: 'y', still: 0, amp: 0.12, cycles: 0.7, period: 3.8 } },
@@ -226,7 +230,7 @@ export const scenes: Scene[] = [
         { at: 0.34, color: '#3f7f90', low: '#1d5867' },
         { at: 0.56, color: '#1d5c6b', low: '#0b2d39' },
       ],
-      ink: { from: 0.18, to: 0.84, count: 18, color: '#071f2a', width: 2, fade: [0.95, 0.85, 0.8, 0.7, 0.45, 0.2] },
+      ink: { from: 0.18, to: 0.84, count: 24, color: '#071f2a', width: 2, fade: [0.95, 0.85, 0.8, 0.7, 0.45, 0.2] },
     },
     riders: [
       { name: 'systems-dart-1', kind: 'dart', colors: LIME, ...swim, period: 16, reach: 0.2, level: 0.28, start: 0.24, crossing: 105, wiggle: { ...tail, still: 1, period: 1.2 } },
@@ -254,27 +258,29 @@ export function placeGlints({ count }: Glints): Glint[] {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   };
-  return Array.from({ length: count }, () => {
-    const depth = next() ** 1.5;
-    const side = (next() + next() + next()) / 3;
+  return Array.from({ length: count }, (_, i) => {
+    // Row by row, from wide patches that run into each other to small ones far apart.
+    const depth = ((i + next()) / count) ** 1.25;
+    const x = next() * 1.1 - 0.05;
+    const centre = Math.exp(-(((x - 0.56) / 0.34) ** 2));
     return {
-      x: 0.56 + (side - 0.5) * 1.5,
-      y: 0.06 + depth * 0.86,
-      length: (0.025 + 0.085 * next()) * (1 - 0.45 * depth),
-      thickness: (0.02 + 0.05 * next()) * (1 - 0.6 * depth),
-      light: (0.22 + 0.55 * next()) * (1 - 0.75 * depth),
+      x,
+      y: 0.02 + depth * 0.84,
+      length: (0.09 + 0.15 * next()) * (1 - 0.72 * depth),
+      thickness: (0.09 + 0.1 * next()) * (1 - 0.72 * depth),
+      light: (0.3 + 0.35 * next()) * (0.35 + 0.65 * centre) * (1 - 0.7 * depth),
     };
   });
 }
 
 /** How strong each line of ink is, and how strong at the sides of the page. */
-export function inkLevels({ from, to, count, fade, margins = 0 }: Ink) {
+export function inkLevels({ from, to, count, fade, pack = 1, margins = 0 }: Ink) {
   return Array.from({ length: count }, (_, i) => {
     const share = count > 1 ? i / (count - 1) : 0;
     const step = share * (fade.length - 1);
     const low = Math.min(Math.floor(step), fade.length - 2);
     const middle = fade[low] + (fade[low + 1] - fade[low]) * (step - low);
-    return { v: from + (to - from) * share, middle, side: Math.max(middle, margins) };
+    return { v: from + (to - from) * share ** pack, middle, side: Math.max(middle, margins) };
   });
 }
 

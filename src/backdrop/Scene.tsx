@@ -153,8 +153,9 @@ const glintVertex = /* glsl */ `
   ${bendGlsl}
   attribute vec4 patchBox; // x, y, length, thickness
   attribute float light;
-  varying float vShown;
+  varying float vShown, vSide;
   void main() {
+    vSide = position.y;
     float shimmer = sin(turn * (0.8 + 0.9 * fract(light * 37.0)) + patchBox.x * 60.0);
     float u = patchBox.x + (position.x - 0.5) * patchBox.z * (1.0 + 0.25 * shimmer);
     float half_ = 0.5 * patchBox.w * sin(3.141593 * position.x) * (1.0 + 0.3 * shimmer);
@@ -166,9 +167,9 @@ const glintVertex = /* glsl */ `
 
 const glintFragment = /* glsl */ `
   uniform vec3 color;
-  varying float vShown;
+  varying float vShown, vSide;
   void main() {
-    gl_FragColor = vec4(color, 1.0) * vShown;
+    gl_FragColor = vec4(color, 1.0) * vShown * smoothstep(1.0, 0.3, abs(vSide));
   }
 `;
 
@@ -486,21 +487,19 @@ function Sun({ rays, z, box, time }: { rays: Rays; z: number; box: Box; time: Ti
   );
 }
 
-const GLINT_FLOW = { cycles: 1.6, phase: 0, amp: 0.035, bunch: 5, period: 15 };
-
 /** The bright patches just under the surface. */
 function Sparkle({ glints, z, box, time }: { glints: Glints; z: number; box: Box; time: Time }) {
   const mesh = useRef<Mesh>(null);
   const geometry = useStrips(() => placeGlints(glints).map(({ x, y, length, thickness, light }) => ({
     sides: [-1, 1],
-    columns: 14,
+    columns: 20,
     values: { patchBox: [x, y, length, thickness], light: [light] },
   })));
-  const uniforms = useMemo(() => ({ ...flowUniforms(GLINT_FLOW), color: { value: rgb(glints.color) } }), [glints]);
+  const uniforms = useMemo(() => ({ ...flowUniforms(glints.flow), color: { value: rgb(glints.color) } }), [glints]);
 
   useFrame(({ size }) => {
     if (!mesh.current || !place(mesh.current, box, size)) return;
-    (mesh.current.material as ShaderMaterial).uniforms.turn.value = turnAt(GLINT_FLOW, time.current);
+    (mesh.current.material as ShaderMaterial).uniforms.turn.value = turnAt(glints.flow, time.current);
   });
 
   return (
