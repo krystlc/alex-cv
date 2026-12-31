@@ -309,11 +309,11 @@ export const scenes: Scene[] = [
       { name: 'far-whale', painting: 'whale', light: 0.8, opacity: 0.5, ...swim, period: 110, reach: -0.06, wiggle: { ...longTail, amp: 0.06, period: 9 } },
       { name: 'far-jelly', painting: 'jellyfish-2', opacity: 0.3, motion: 'bob', period: 21, reach: 0.05, turn: 3, root: CENTRE, wiggle: { ...drape, period: 9 } },
     ],
-    // Each glow keeps the middle of its jellyfish: its box is a little higher, so its reach is a little less.
+    // Each glow keeps the middle of its jellyfish: its box is a little shorter, so its reach is a little larger.
     creatures: [
-      { name: 'glow-1', kind: 'glow', colors: ['#7fc9dc', '#d8fbff', '#4a7fb0', '#12204a'], motion: 'bob', period: 12, reach: 0.054, turn: 0, root: CENTRE },
+      { name: 'glow-1', kind: 'glow', colors: ['#7fc9dc', '#d8fbff', '#4a7fb0', '#12204a'], motion: 'bob', period: 12, reach: 0.0645, turn: 0, root: CENTRE },
       { name: 'glow-jelly-1', painting: 'jellyfish-1', light: 0.95, motion: 'bob', period: 12, reach: 0.06, turn: 3, root: CENTRE, wiggle: { ...drape, period: 5.5 } },
-      { name: 'glow-2', kind: 'glow', colors: ['#c49be0', '#fbe6ff', '#8560b0', '#22144a'], motion: 'bob', period: 15, reach: 0.063, turn: 0, root: CENTRE },
+      { name: 'glow-2', kind: 'glow', colors: ['#c49be0', '#fbe6ff', '#8560b0', '#22144a'], motion: 'bob', period: 15, reach: 0.075, turn: 0, root: CENTRE },
       { name: 'glow-jelly-2', painting: 'jellyfish-2', light: 0.85, motion: 'bob', period: 15, reach: 0.07, turn: 3, root: CENTRE, wiggle: { ...drape, period: 6.5 } },
     ],
   },

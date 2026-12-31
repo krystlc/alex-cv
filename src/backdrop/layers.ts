@@ -60,8 +60,8 @@ export const paintings = {
   octopus: { width: 512, height: 471, small: 256, sizes: '(min-width: 64rem) 15vw, 5.3rem', heading: 1 },
   'jellyfish-1': { width: 336, height: 542, small: 192, sizes: '(min-width: 64rem) 10vw, 4rem', heading: 1 },
   'jellyfish-2': { width: 336, height: 541, small: 192, sizes: '(min-width: 64rem) 10vw, 4rem', heading: 1 },
-  'kelp-left': { width: 480, height: 919, small: 208, sizes: '(min-width: 48rem) 15vw, 4.3rem', heading: 1 },
-  'kelp-right': { width: 480, height: 909, small: 208, sizes: '(min-width: 48rem) 15vw, 4.3rem', heading: 1 },
+  'kelp-left': { width: 480, height: 919, small: 208, sizes: '(min-width: 64rem) 22vw, (min-width: 48rem) 15vw, 4.3rem', heading: 1 },
+  'kelp-right': { width: 480, height: 909, small: 208, sizes: '(min-width: 64rem) 22vw, (min-width: 48rem) 15vw, 4.3rem', heading: 1 },
 } satisfies Record<string, Painting>;
 
 export type PaintingName = keyof typeof paintings;
