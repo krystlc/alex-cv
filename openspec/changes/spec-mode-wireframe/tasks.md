@@ -13,5 +13,5 @@
 
 ## 3. Documentation and full checks
 
-- [ ] 3.1 Add the item to section 5 of `SPEC.md`. Verify that `git diff --stat aa225f8 -- public art scripts src/content src/ui index.html` gives no output
+- [x] 3.1 Add the item to section 5 of `SPEC.md`. Verify that `git diff --stat aa225f8 -- public art scripts src/content src/ui index.html` gives no output
 - [ ] 3.2 Do C1, C3, C6, C7, C8, C11 and C12. Record the result of each check, and record each check that you could not do

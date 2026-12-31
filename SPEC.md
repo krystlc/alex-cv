@@ -205,6 +205,9 @@ data, and the still version and the canvas both draw from it.
   on first use.
 - The overlay shows live depth, FPS, viewport size, outlines and names of the section
   components, and compact JSON for the active section. The JSON is built from `cv.ts`.
+- The backdrop becomes lines in all rendering modes: each picture is an empty 1px box, and
+  each shape is its outline. Lines are `foam-muted`, and `ink-muted` in the hero. Text below
+  the waterline gets an edge in `--water-low`. The motion of the mode stays.
 - Overlay text sits on `abyss` panels at 86% opacity or more. The overlay does not block
   scrolling or clicks. On phones it is one bottom panel. FPS is measured only while open.
 
