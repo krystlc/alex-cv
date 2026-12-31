@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { CENTRE, type Moving } from './layers';
+import { CENTRE, paintings, type Moving, type PaintingName } from './layers';
 import type { Flow } from './streams';
 
 /*
@@ -58,7 +58,7 @@ export interface Glints {
   flow: Flow;
 }
 
-export type Kind = 'fish' | 'dart' | 'squid' | 'squid-lying' | 'flower' | 'octopus' | 'jelly' | 'kelp' | 'star' | 'bubbles';
+export type Kind = 'fish' | 'dart' | 'octopus' | 'jelly' | 'kelp' | 'star' | 'bubbles';
 
 /** How a body bends as it swims: more the farther a part is from the head or root. */
 export interface Wiggle {
@@ -72,21 +72,37 @@ export interface Wiggle {
   period: number;
 }
 
-export interface Creature extends Moving {
-  name: string;
+/** Drawn in code. */
+interface Drawn {
   kind: Kind;
   /** Body, belly and fins, and the outline. */
   colors: readonly [string, string, string, string];
-  wiggle?: Wiggle;
 }
 
+/** Painted by hand, in a file. */
+interface Painted {
+  painting: PaintingName;
+  /** Brightness, from 0 to 1: the deeper the water, the lower. */
+  light?: number;
+}
+
+export type Look = Drawn | Painted;
+
+export type Creature = Look & Moving & {
+  name: string;
+  /** Turned over from left to right. A swimmer gets this from the way it goes. */
+  mirror?: boolean;
+  wiggle?: Wiggle;
+};
+
 /** A creature that follows a line of the curtain from one side to the other. */
-export interface Rider extends Creature {
-  /** The line it follows, where it starts, and seconds for one crossing (below 0: to the left). */
+export type Rider = Creature & {
+  /** The line it follows, where it starts, and seconds for one crossing to the right.
+      Phones see only the middle third of the lines, so one of them starts there. */
   level: number;
   start: number;
   crossing: number;
-}
+};
 
 export interface Scene {
   id: string;
@@ -104,7 +120,7 @@ export interface Scene {
   glints?: Glints;
   creatures?: Creature[];
   /** Swims over the title now and then. */
-  passer?: Pick<Creature, 'kind' | 'colors'>;
+  passer?: Look & { mirror?: boolean; /** Degrees. */ tilt?: number };
 }
 
 const wave = (
@@ -130,8 +146,10 @@ export const waves = [
 /** Drawn in HTML in every mode: a canvas lags behind fast scrolling and would show a seam. */
 export const frontWave = wave('wave-front', 0.82, 0.034, '#2b939b', '#23858f', 1.1, 3.3, 14);
 
-const swim = { motion: 'drift', turn: 0, root: CENTRE } as const;
+const swim = { motion: 'swim', turn: 0, root: CENTRE } as const;
 const tail = { along: 'x', still: 1, amp: 0.13, cycles: 0.55, period: 1.6 } as const;
+/** The painted fish looks to the left, and has a shorter tail. */
+const paintedTail = { ...tail, still: 0, amp: 0.08 } as const;
 const sway = { motion: undefined, period: 0, reach: 0, turn: 0, root: [0.5, 1] } as const;
 const drape = { along: 'y', still: 0, amp: 0.1, cycles: 0.8 } as const;
 const stem = { along: 'y', still: 1, amp: 0.13, cycles: 0.2 } as const;
@@ -141,7 +159,6 @@ const PLUM_INK = '#35112f';
 const LILAC = ['#a693cb', '#dccbe6', '#6c5891', PLUM_INK] as const;
 const CORAL = ['#e08f7e', '#f3cbb4', '#bd6259', '#46202a'] as const;
 const SAND = ['#dfb873', '#f3e2b8', '#c1874a', '#4a3018'] as const;
-const MINT = ['#7fc0ae', '#cfeadb', '#43938a', '#0c3d46'] as const;
 const LIME = ['#c3c767', '#e9e7ad', '#87993f', '#33361a'] as const;
 
 /** Three stripes, each from one colour to another; the last ends in the water of its section. */
@@ -177,12 +194,12 @@ export const scenes: Scene[] = [
       fade: [[0, 0.45], [0.17, 0.1], [0.55, 0.07], [1, 0]],
     },
     glints: { color: '#dcfff3', count: 110, flow: { cycles: 1.7, phase: 0.6, amp: 0.05, bunch: 6, period: 17 } },
-    passer: { kind: 'fish', colors: CORAL },
+    passer: { painting: 'fish', mirror: true },
+    // One face, so few of them: near, far, and between the two.
     creatures: [
-      { name: 'about-fish-1', kind: 'fish', colors: CORAL, ...swim, period: 23, reach: 0.22, wiggle: tail },
-      { name: 'about-fish-2', kind: 'fish', colors: SAND, ...swim, period: 19, reach: 0.3, wiggle: { ...tail, period: 1.3 } },
-      { name: 'about-fish-3', kind: 'fish', colors: MINT, ...swim, period: 27, reach: 0.25, wiggle: { ...tail, period: 1.9 } },
-      { name: 'about-fish-4', kind: 'dart', colors: MINT, ...swim, period: 21, reach: 0.3, wiggle: { ...tail, period: 1.2 } },
+      { name: 'about-fish-1', painting: 'fish', ...swim, period: 29, reach: 0.22, wiggle: { ...paintedTail, period: 1.7 } },
+      { name: 'about-fish-2', painting: 'fish', light: 0.8, ...swim, period: 41, reach: -0.35, wiggle: { ...paintedTail, period: 1.3 } },
+      { name: 'about-fish-3', painting: 'fish', light: 0.9, ...swim, period: 23, reach: -0.3, wiggle: { ...paintedTail, period: 1.5 } },
       { name: 'about-bubbles', kind: 'bubbles', colors: ['#e4fff5', '#ffffff', '#bfeee6', '#d6f5ee'], motion: 'bob', period: 9, reach: 0.08, turn: 2, root: CENTRE },
     ],
   },
@@ -193,8 +210,8 @@ export const scenes: Scene[] = [
     accent: '#ffb08e',
     curtain: curtain('experience', PLUM_INK, ['#f3ab88', '#d9707c', '#dd7488', '#b14e76', '#b24f78', '#97406a'], { cycles: 1.15, phase: 5.2, period: 34 }),
     riders: [
-      { name: 'reef-dart-1', kind: 'dart', colors: LIME, ...swim, period: 15, reach: 0.2, level: 0.27, start: 0.16, crossing: 95, wiggle: { ...tail, period: 1.1 } },
-      { name: 'reef-dart-2', kind: 'dart', colors: SAND, ...swim, period: 17, reach: 0.2, level: 0.45, start: 0.66, crossing: 120, wiggle: { ...tail, period: 1.4 } },
+      { name: 'reef-fish-1', painting: 'fish', ...swim, period: 15, reach: 0.2, level: 0.27, start: 0.13, crossing: 95, wiggle: { ...paintedTail, period: 1.2 } },
+      { name: 'reef-fish-2', painting: 'fish', light: 0.9, ...swim, period: 17, reach: 0.2, level: 0.45, start: 0.61, crossing: 130, wiggle: { ...paintedTail, period: 1.5 } },
     ],
     body: {
       name: 'experience-body', cycles: 1.05, phase: 2.6, amp: 0.05, bunch: 9.5, period: 56,
@@ -205,16 +222,13 @@ export const scenes: Scene[] = [
       ],
       ink: { from: 0.2, to: 1, count: 25, color: '#2b0f2c', width: 1.6, fade: [0.12, 0.13, 0.12, 0.11, 0.12, 0.25, 0.6, 0.7], margins: 0.5 },
     },
-    passer: { kind: 'squid-lying', colors: CORAL },
+    passer: { painting: 'squid-coral', mirror: true, tilt: 70 },
     creatures: [
-      { name: 'reef-squid-1', kind: 'squid-lying', colors: LILAC, motion: 'bob', period: 13, reach: 0.09, turn: 3, root: CENTRE, wiggle: { along: 'x', still: 1, amp: 0.12, cycles: 0.7, period: 4.2 } },
-      { name: 'reef-squid-2', kind: 'squid', colors: CORAL, motion: 'bob', period: 11, reach: 0.05, turn: 3, root: CENTRE, wiggle: { along: 'y', still: 0, amp: 0.12, cycles: 0.7, period: 3.8 } },
+      { name: 'reef-squid-1', painting: 'squid-violet', light: 0.95, motion: 'bob', period: 13, reach: 0.06, turn: 3, root: CENTRE, wiggle: { along: 'x', still: 1, amp: 0.05, cycles: 0.6, period: 4.2 } },
       { name: 'reef-bubbles', kind: 'bubbles', colors: ['#ffdfe6', '#ffffff', '#f2b8c6', '#f6cfd8'], motion: 'bob', period: 8, reach: 0.08, turn: 2, root: CENTRE },
-      { name: 'reef-flower-1', kind: 'flower', colors: ['#a9a8ea', '#dedcff', '#f6c37a', PLUM_INK], ...sway, wiggle: { ...stem, period: 9 } },
-      { name: 'reef-flower-2', kind: 'flower', colors: ['#c3a0e6', '#f0dcff', '#f6c37a', PLUM_INK], ...sway, wiggle: { ...stem, period: 11 } },
-      { name: 'reef-flower-3', kind: 'flower', colors: ['#8fa6e0', '#d3dfff', '#f6c37a', PLUM_INK], ...sway, wiggle: { ...stem, period: 10 } },
-      { name: 'reef-flower-4', kind: 'flower', colors: ['#c3a0e6', '#f0dcff', '#f6c37a', PLUM_INK], ...sway, wiggle: { ...stem, period: 12 } },
-      { name: 'reef-flower-5', kind: 'flower', colors: ['#a9a8ea', '#dedcff', '#f6c37a', PLUM_INK], ...sway, wiggle: { ...stem, period: 9.5 } },
+      { name: 'reef-flowers-1', painting: 'sea-flowers', light: 0.92, ...sway, wiggle: { ...stem, amp: 0.05, period: 11 } },
+      { name: 'reef-flowers-2', painting: 'sea-flowers', light: 0.86, mirror: true, ...sway, wiggle: { ...stem, amp: 0.05, period: 13 } },
+      { name: 'reef-squid-2', painting: 'squid-coral', light: 0.92, motion: 'bob', period: 11, reach: 0.05, turn: 3, root: CENTRE, wiggle: { along: 'y', still: 0, amp: 0.06, cycles: 0.6, period: 3.8 } },
     ],
   },
   {
@@ -225,7 +239,7 @@ export const scenes: Scene[] = [
     curtain: curtain('systems', '#071f2a', ['#7d74a8', '#3d6f86', '#3f7f90', '#1d5867', '#1d5c6b', '#0d4453'], { cycles: 1.3, phase: 1.1, period: 40 }),
     riders: [
       { name: 'systems-dart-1', kind: 'dart', colors: LIME, ...swim, period: 16, reach: 0.2, level: 0.28, start: 0.24, crossing: 105, wiggle: { ...tail, period: 1.2 } },
-      { name: 'systems-dart-2', kind: 'dart', colors: LIME, ...swim, period: 14, reach: 0.2, level: 0.46, start: 0.71, crossing: 88, wiggle: { ...tail, period: 1.1 } },
+      { name: 'systems-dart-2', kind: 'dart', colors: LIME, ...swim, period: 14, reach: 0.2, level: 0.46, start: 0.75, crossing: 88, wiggle: { ...tail, period: 1.1 } },
       { name: 'systems-dart-3', kind: 'dart', colors: CORAL, ...swim, period: 18, reach: 0.2, level: 0.33, start: 0.52, crossing: 120, wiggle: { ...tail, period: 1.4 } },
     ],
     // Long and slow.
@@ -261,7 +275,7 @@ export const scenes: Scene[] = [
       ink: { from: 0.16, to: 0.98, count: 10, color: '#0b0620', width: 1.8, fade: [0.3, 0.25, 0.25, 0.4, 0.8], margins: 0.7 },
     },
     creatures: [
-      { name: 'dusk-fish-1', kind: 'fish', colors: ['#7a6bab', '#ada0cf', '#524584', '#0e0a26'], ...swim, period: 25, reach: 0.25, wiggle: { ...tail, period: 2 } },
+      { name: 'dusk-fish-1', kind: 'fish', colors: ['#7a6bab', '#ada0cf', '#524584', '#0e0a26'], ...swim, period: 25, reach: -0.25, wiggle: { ...tail, period: 2 } },
       { name: 'dusk-fish-2', kind: 'fish', colors: ['#6377a8', '#97a9cc', '#43527f', '#0e0a26'], ...swim, period: 31, reach: 0.3, wiggle: { ...tail, period: 2.3 } },
     ],
   },
@@ -301,6 +315,13 @@ export const scenes: Scene[] = [
     ],
   },
 ];
+
+/** 1 as it was drawn, -1 turned over, so that a swimmer looks where it goes. */
+export function faceOf(creature: Creature) {
+  if (creature.motion !== 'swim') return creature.mirror ? -1 : 1;
+  const heading = 'painting' in creature ? paintings[creature.painting].heading : 1;
+  return Math.sign(creature.reach) * heading;
+}
 
 export const sceneOf = (id: string) => scenes.find((scene) => scene.id === id)!;
 

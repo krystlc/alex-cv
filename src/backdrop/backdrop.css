@@ -202,85 +202,80 @@
   overflow: visible;
 }
 
-/* A rider's place is the middle of its body. */
+/* A rider's place is the middle of its body, `--start` of the way along the lines. */
 .curtain .creature {
   --w: clamp(4rem, 7vw, 7.5rem);
+  left: calc(50% + (var(--start) - 0.5) * max(100%, 64rem));
   margin: calc(-0.15 * var(--w)) 0 0 calc(-0.5 * var(--w));
+}
+
+/* The painted fish is rounder. */
+.curtain img.creature {
+  --w: clamp(3.2rem, 5vw, 5.4rem);
+  margin-top: calc(-0.42 * var(--w));
+}
+
+.curtain [data-layer='reef-fish-2'] {
+  --w: clamp(2.6rem, 3.8vw, 4rem);
 }
 
 /* Small screens have no margins, so everyone stays in the open water below the text. */
 
-[data-layer^='about-fish'] {
-  bottom: calc(var(--rise) + 0.42 * var(--shore));
-}
-
 [data-layer='about-fish-1'] {
-  --w: 5.5rem;
+  --w: 6rem;
+  bottom: calc(var(--rise) + 0.1 * var(--shore));
   left: 12%;
 }
 
 [data-layer='about-fish-2'] {
-  --w: 3.8rem;
-  bottom: calc(var(--rise) + 0.62 * var(--shore));
-  left: 40%;
+  --w: 2.8rem;
+  bottom: calc(var(--rise) + 0.55 * var(--shore));
+  left: 49%;
 }
 
 [data-layer='about-fish-3'] {
-  --w: 3.2rem;
-  left: 62%;
-}
-
-[data-layer='about-fish-4'] {
-  --w: 4.6rem;
-  bottom: calc(var(--rise) + 0.68 * var(--shore));
+  --w: 4rem;
+  bottom: calc(var(--rise) + 0.2 * var(--shore));
   left: 74%;
 }
 
 [data-layer='about-bubbles'] {
   --w: 1.6rem;
   bottom: calc(var(--rise) + 0.55 * var(--shore));
-  left: 34%;
+  left: 39%;
 }
 
 [data-layer='reef-squid-1'] {
-  --w: 8rem;
+  --w: 7.5rem;
   top: calc(0.36 * var(--calm));
   right: 6%;
 }
 
-[data-layer='reef-squid-2'],
+[data-layer='reef-squid-2'] {
+  --w: 4.6rem;
+  bottom: calc(1.02 * var(--rise));
+  right: 12%;
+}
+
 [data-layer='reef-bubbles'] {
   display: none;
 }
 
-/* Rooted behind the next curtain, whose highest line can sink this far. */
-[data-layer^='reef-flower'] {
-  bottom: calc(0.42 * var(--rise));
+/* Rooted out of sight, behind the next curtain. They end below the text, however
+   low the window is: the picture is 1.41 times as high as it is wide. */
+[data-layer^='reef-flowers'] {
+  --room: calc((var(--rise) + var(--shore) - 1.5rem) / 1.41);
+  bottom: 0;
 }
 
-[data-layer='reef-flower-1'] {
-  --w: 5rem;
-  left: 3%;
+[data-layer='reef-flowers-1'] {
+  --w: min(52vw, var(--room));
+  left: 1%;
 }
 
-[data-layer='reef-flower-2'] {
-  --w: 6.2rem;
-  left: 17%;
-}
-
-[data-layer='reef-flower-3'] {
-  --w: 4.4rem;
-  left: 36%;
-}
-
-[data-layer='reef-flower-4'] {
-  --w: 5.6rem;
-  right: 4%;
-}
-
-[data-layer='reef-flower-5'] {
-  --w: 4.4rem;
-  right: 21%;
+[data-layer='reef-flowers-2'] {
+  --w: min(32vw, 0.6 * var(--room));
+  right: 2%;
 }
 
 /* Over the title: it takes its height from the title, which comes right after it. */
@@ -426,32 +421,22 @@
 
   /* The left column of About is open water below its title. */
 
-  [data-layer^='about-fish'] {
-    left: auto;
-  }
-
   [data-layer='about-fish-1'] {
-    --w: clamp(7rem, 10vw, 10rem);
-    bottom: calc(var(--rise) + 1.5 * var(--shore));
-    left: 15%;
+    --w: clamp(8rem, 11vw, 11rem);
+    bottom: calc(var(--rise) + 1.2 * var(--shore));
+    left: 13%;
   }
 
   [data-layer='about-fish-2'] {
-    --w: clamp(4.5rem, 6vw, 6rem);
+    --w: clamp(3.6rem, 4.6vw, 4.6rem);
     bottom: calc(var(--rise) + 2.1 * var(--shore));
-    left: 31%;
+    left: 32%;
   }
 
   [data-layer='about-fish-3'] {
-    --w: clamp(3.5rem, 4.6vw, 5rem);
-    bottom: calc(var(--rise) + 0.75 * var(--shore));
-    left: 27%;
-  }
-
-  [data-layer='about-fish-4'] {
-    --w: clamp(5rem, 7vw, 7rem);
-    bottom: calc(var(--rise) + 0.2 * var(--shore));
-    left: 82%;
+    --w: clamp(5rem, 6.8vw, 6.8rem);
+    bottom: calc(var(--rise) + 0.1 * var(--shore));
+    left: 78%;
   }
 
   [data-layer='about-bubbles'] {
@@ -462,24 +447,23 @@
 
   /* Beside the title. */
   [data-layer='reef-squid-1'] {
-    --w: clamp(14rem, 21vw, 21rem);
-    top: calc(0.62 * var(--calm));
-    right: 11%;
+    --w: clamp(12rem, 17vw, 17rem);
+    top: calc(0.45 * var(--calm));
+    right: 12%;
   }
 
-  /* Whole, in the middle of the margin. */
+  /* In the open water between the flowers. */
   [data-layer='reef-squid-2'] {
-    --w: min(0.72 * var(--edge), 6.5rem);
-    display: block;
-    top: 40%;
-    right: calc(0.5 * (var(--edge) - var(--w)));
+    --w: clamp(5.5rem, 7vw, 7rem);
+    right: 34%;
+    bottom: calc(0.95 * var(--rise));
   }
 
   [data-layer='reef-bubbles'] {
     --w: 2rem;
     display: block;
-    top: 31%;
-    right: calc(0.5 * (var(--edge) - var(--w)));
+    right: 31%;
+    bottom: calc(var(--rise) + 0.62 * var(--shore));
   }
 
   /* Beside the title. */
@@ -531,29 +515,14 @@
     left: 30%;
   }
 
-  [data-layer='reef-flower-1'] {
-    --w: 7.5rem;
-    left: 2%;
+  [data-layer='reef-flowers-1'] {
+    --w: min(17vw, 17rem, var(--room));
+    left: 3%;
   }
 
-  [data-layer='reef-flower-2'] {
-    --w: 9.5rem;
-    left: 10%;
-  }
-
-  [data-layer='reef-flower-3'] {
-    --w: 6.5rem;
-    left: 21%;
-  }
-
-  [data-layer='reef-flower-4'] {
-    --w: 9rem;
-    right: 3%;
-  }
-
-  [data-layer='reef-flower-5'] {
-    --w: 6.5rem;
-    right: 15%;
+  [data-layer='reef-flowers-2'] {
+    --w: min(12.5vw, 12.5rem, 0.8 * var(--room));
+    right: 4%;
   }
 
   :root {
@@ -583,6 +552,11 @@
   animation: var(--swing) var(--period) infinite;
 }
 
+/* It turns round while it is at the end of its swing. */
+[data-backdrop='css'] .sprite--swim {
+  animation: swim var(--period) infinite, about-turn var(--period) ease-in-out infinite;
+}
+
 .sprite--drift {
   --swing: drift;
 }
@@ -602,6 +576,20 @@
   25%, 75% { animation-timing-function: ease-in; }
   25% { transform: translateX(var(--reach)); }
   75% { transform: translateX(calc(-1 * var(--reach))); }
+}
+
+/* `translate` and `scale` are apart from `transform`, so the turn does not change the way. */
+@keyframes swim {
+  0%, 50%, 100% { translate: 0; }
+  0%, 50% { animation-timing-function: ease-out; }
+  25%, 75% { animation-timing-function: ease-in; }
+  25% { translate: var(--reach); }
+  75% { translate: calc(-1 * var(--reach)); }
+}
+
+@keyframes about-turn {
+  0%, 23%, 77%, 100% { scale: var(--face) 1; }
+  27%, 73% { scale: calc(-1 * var(--face)) 1; }
 }
 
 @keyframes bob {
@@ -632,12 +620,18 @@
 .passer--about {
   /* In a grid it would start at the top of the section, not at the title. */
   top: var(--calm);
-  --w: 6.5rem;
-  --from: 5rem;
-  --to: -6.5rem;
+  --w: 6rem;
+  --from: 4rem;
+  --to: -8rem;
 }
 
-.passer--experience,
+.passer--experience {
+  /* It lies on its side, no higher than the space around the title. */
+  --w: 4rem;
+  --from: -1rem;
+  --to: -1rem;
+}
+
 .passer--systems {
   --w: 9.5rem;
   --from: 0rem;

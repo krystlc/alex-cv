@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { createRoot, extend, useFrame, useThree } from '@react-three/fiber';
 import {
   BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Mesh, PlaneGeometry, ShaderMaterial, type IUniform,
@@ -6,7 +6,7 @@ import {
 import { getDepth, subscribeDepth } from '../state/depth';
 import { sprites, type Moving, type SpriteLayer } from './layers';
 import {
-  inkLevels, placeGlints, scenes, waves, type Band, type Creature, type Glints, type Rays, type Rider, type Wiggle,
+  faceOf, inkLevels, placeGlints, scenes, waves, type Band, type Creature, type Glints, type Rays, type Rider, type Wiggle,
 } from './scenes';
 import { bendGlsl, lineAt, turnAt } from './streams';
 
@@ -47,6 +47,9 @@ const SAMPLE = 3;
 /** Seconds: a gap this long is a pause, not a slow frame. */
 const STALL = 1;
 
+/** How fast a swimmer turns round: at 8 it takes a 25th of its swing, as in the stylesheet. */
+const TURN = 8;
+
 const swing = (time: number, period: number) => Math.sin((2 * Math.PI * time) / period);
 
 function findLayer(name: string) {
@@ -80,10 +83,11 @@ const spriteVertex = /* glsl */ `
 
 const spriteFragment = /* glsl */ `
   uniform sampler2D map;
-  uniform float opacity;
+  uniform float opacity, light;
   varying vec2 vUv;
   void main() {
-    gl_FragColor = texture2D(map, vUv) * opacity;
+    vec4 color = texture2D(map, vUv);
+    gl_FragColor = vec4(color.rgb * light, color.a) * opacity;
   }
 `;
 
@@ -215,14 +219,21 @@ const toCanvas = (width: number, height: number, source: CanvasImageSource) => {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(width);
   canvas.height = Math.round(height);
-  canvas.getContext('2d')?.drawImage(source, 0, 0, canvas.width, canvas.height);
+  const context = canvas.getContext('2d');
+  if (context) context.imageSmoothingQuality = 'high';
+  context?.drawImage(source, 0, 0, canvas.width, canvas.height);
   const texture = new CanvasTexture(canvas);
   texture.premultiplyAlpha = true;
   return texture;
 };
 
-/** Copies the `<img>` the page already loaded, whichever size the browser picked. */
-function useImage({ name, width, height, small }: SpriteLayer) {
+/** The width of the file that the browser picked. `naturalWidth` is scaled by the pixel density. */
+const fileWidth = ({ width, small }: Pick<SpriteLayer, 'width' | 'small'>, img: HTMLImageElement) => (
+  img.currentSrc.includes('-sm.') ? small : width
+);
+
+/** Copies the `<img>` that the page loads, at the size that `sizeOf` gives. */
+function useImage(name: string, sizeOf: (img: HTMLImageElement) => readonly [number, number]) {
   const [texture, setTexture] = useState<CanvasTexture | null>(null);
 
   useEffect(() => {
@@ -230,11 +241,10 @@ function useImage({ name, width, height, small }: SpriteLayer) {
     if (!img) return;
     let made: CanvasTexture | undefined;
     const copy = () => {
-      if (img.naturalWidth === 0) return;
-      // naturalWidth is no use here: with `srcset` it is scaled by the pixel density.
-      const w = img.currentSrc.includes('-sm.') ? small : width;
+      const [width, height] = sizeOf(img);
+      if (img.naturalWidth === 0 || width === 0) return;
       made?.dispose();
-      made = toCanvas(w, (w * height) / width, img);
+      made = toCanvas(width, height, img);
       setTexture(made);
     };
     if (img.complete) copy();
@@ -244,7 +254,7 @@ function useImage({ name, width, height, small }: SpriteLayer) {
       img.removeEventListener('load', copy);
       made?.dispose();
     };
-  }, [name, width, height, small]);
+  }, [name, sizeOf]);
 
   return texture;
 }
@@ -283,6 +293,11 @@ function useDrawing(name: string, width: number, height: number) {
 
 interface PictureProps {
   layer: Moving & { name: string; wiggle?: Wiggle };
+  /** -1 turns the picture over from left to right. */
+  face?: number;
+  light?: number;
+  /** A swimmer turns round at each end, unless something else carries it forward. */
+  turns?: boolean;
   z: number;
   texture: CanvasTexture | null;
   /** Where it is, at a time in seconds and an angle in radians. */
@@ -291,27 +306,33 @@ interface PictureProps {
 }
 
 /** A painted sprite or a drawn creature, and the way it moves. */
-function Picture({ layer, z, texture, whereabouts, time }: PictureProps) {
+function Picture({ layer, face = 1, light = 1, turns = true, z, texture, whereabouts, time }: PictureProps) {
   const mesh = useRef<Mesh>(null);
   const uniforms = useMemo(() => {
     const { amp = 0, cycles = 0, along = 'x', still = 0 } = layer.wiggle ?? {};
     return {
       map: { value: texture },
       opacity: { value: 1 },
+      light: { value: light },
       wiggle: { value: [amp, cycles, 0, along === 'x' ? 1 : 0] },
       still: { value: still },
     };
-  }, [texture, layer]);
+  }, [texture, layer, light]);
 
   useFrame(({ size }) => {
     if (!mesh.current) return;
     const t = time.current;
     const { box, angle: heading } = whereabouts(t);
     if (!place(mesh.current, box, size)) return;
-    const { position, rotation, material } = mesh.current;
+    const { position, rotation, scale, material } = mesh.current;
     const { motion, period, reach, turn, root, wiggle } = layer;
     const swung = motion ? swing(t, period) : 0;
-    if (motion === 'drift') position.x += swung * reach * box.width;
+    if (motion === 'drift' || motion === 'swim') position.x += swung * reach * box.width;
+    scale.x *= face;
+    if (motion === 'swim' && turns) {
+      const onward = TURN * Math.cos((2 * Math.PI * t) / period);
+      scale.x *= Math.min(Math.max(onward, -1), 1);
+    }
     if (motion === 'bob') position.y += swung * reach * box.height;
     rotation.z = heading;
     if (turn > 0) {
@@ -345,20 +366,43 @@ function Picture({ layer, z, texture, whereabouts, time }: PictureProps) {
 }
 
 function Sprite({ layer, box, time }: { layer: SpriteLayer; box: Box; time: Time }) {
-  const texture = useImage(layer);
+  const sizeOf = useCallback((img: HTMLImageElement) => {
+    const width = fileWidth(layer, img);
+    return [width, (width * layer.height) / layer.width] as const;
+  }, [layer]);
+  const texture = useImage(layer.name, sizeOf);
   return <Picture layer={layer} z={layer.z} texture={texture} whereabouts={() => ({ box, angle: 0 })} time={time} />;
 }
 
-function Animal({ creature, z, box, time }: { creature: Creature; z: number; box: Box; time: Time }) {
+type BodyProps = Omit<PictureProps, 'layer' | 'texture' | 'face' | 'light'> & { creature: Creature; box: Box };
+
+/** A creature at the exact size it has on the screen, whether it is a file or drawn in code. */
+function Body({ creature, ...rest }: BodyProps) {
+  return 'painting' in creature
+    ? <Painted creature={creature} light={creature.light} {...rest} />
+    : <Drawn creature={creature} {...rest} />;
+}
+
+function Painted({ creature, light, box: { width, height }, ...rest }: BodyProps & { light?: number }) {
+  const dpr = useThree((state) => state.viewport.dpr);
+  const sizeOf = useCallback(() => [width * dpr, height * dpr] as const, [width, height, dpr]);
+  const texture = useImage(creature.name, sizeOf);
+  return <Picture layer={creature} face={faceOf(creature)} light={light} texture={texture} {...rest} />;
+}
+
+function Drawn({ creature, box, ...rest }: BodyProps) {
   const texture = useDrawing(creature.name, box.width, box.height);
-  return <Picture layer={creature} z={z} texture={texture} whereabouts={() => ({ box, angle: 0 })} time={time} />;
+  return <Picture layer={creature} face={faceOf(creature)} texture={texture} {...rest} />;
+}
+
+function Animal({ box, ...rest }: { creature: Creature; z: number; box: Box; time: Time }) {
+  return <Body box={box} whereabouts={() => ({ box, angle: 0 })} {...rest} />;
 }
 
 /** Follows its line from beyond one side of the page to beyond the other. */
 function Follower({ rider, band, river, z, box, time }: {
   rider: Rider; band: Band; river: Box; z: number; box: Box; time: Time;
 }) {
-  const texture = useDrawing(rider.name, box.width, box.height);
   const whereabouts = (seconds: number) => {
     const gone = (rider.start + 0.1 + seconds / rider.crossing) / 1.2;
     const u = (gone - Math.floor(gone)) * 1.2 - 0.1;
@@ -370,7 +414,7 @@ function Follower({ rider, band, river, z, box, time }: {
       angle: -Math.atan(slope),
     };
   };
-  return <Picture layer={rider} z={z} texture={texture} whereabouts={whereabouts} time={time} />;
+  return <Body creature={rider} turns={false} z={z} box={box} whereabouts={whereabouts} time={time} />;
 }
 
 const rgb = (color: string) => new Color().setStyle(color, '').toArray();
@@ -606,7 +650,12 @@ function Layers({ onLive, onFail }: SceneProps) {
       const img = findLayer(name) as HTMLImageElement | null;
       return img && !(img.complete && img.naturalWidth === 0) && !drawn.has(name);
     });
-    if (waiting || animals.some(({ name }) => boxes[name]?.width > 0 && !drawn.has(name))) return;
+    // Paintings load when the reader comes near, so the canvas does not wait for the rest.
+    const drawing = animals.some((creature) => {
+      if (drawn.has(creature.name) || !(boxes[creature.name]?.width > 0)) return false;
+      return !('painting' in creature) || (findLayer(creature.name) as HTMLImageElement).naturalWidth > 0;
+    });
+    if (waiting || drawing) return;
     live.current = true;
     requestAnimationFrame(() => onLive(true));
   });

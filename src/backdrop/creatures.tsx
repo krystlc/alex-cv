@@ -2,9 +2,9 @@ import type { ReactNode, SVGProps } from 'react';
 import type { Kind } from './scenes';
 
 /*
- * The creatures, drawn as SVG: an ink outline over soft colour. All of them are
- * drawn here in code, so they stay sharp at any size. Presentation attributes
- * only: the canvas copies each drawing on its own, without the stylesheet.
+ * The creatures that have no painting, drawn as SVG: an ink outline over soft
+ * colour. They stay sharp at any size. Presentation attributes only: the canvas
+ * copies each drawing on its own, without the stylesheet.
  */
 
 type Colors = readonly [body: string, light: string, dark: string, ink: string];
@@ -97,64 +97,6 @@ const Dart: Drawing = ({ id, colors }) => {
       <path fill="none" strokeWidth="2" d="M178 19C170 28 170 38 179 46M15 17L32 30M15 47L32 37" />
       <path fill={dark} d="M160 35C150 34 140 39 136 46C146 49 156 45 163 39Z" />
       <Eye x={192} y={28} r={6} ink={ink} />
-    </>
-  );
-};
-
-const ARMS: Point[][] = [
-  [[50, 212], [30, 232], [20, 262], [34, 286], [24, 304]],
-  [[60, 218], [50, 246], [44, 274], [56, 298], [50, 318]],
-  [[74, 220], [70, 252], [78, 282], [70, 312]],
-  [[88, 220], [92, 250], [86, 284], [96, 310]],
-  [[100, 218], [112, 244], [116, 272], [106, 296], [114, 316]],
-  [[110, 212], [130, 230], [142, 258], [130, 282], [142, 300]],
-];
-
-const Squid: Drawing = ({ id, colors }) => {
-  const [body, , dark, ink] = colors;
-  return (
-    <>
-      <Shade id={id} colors={colors} />
-      {/* The two long arms, with a leaf at each end. */}
-      <path fill={dark} d={limb([[66, 214], [38, 250], [14, 268], [16, 306], [8, 340]], 8, 5)} />
-      <path fill={dark} d={limb([[94, 214], [124, 248], [146, 276], [138, 312], [150, 342]], 8, 5)} />
-      <path fill={body} d="M9 332C-1 346 -1 362 7 374C17 364 19 346 12 333ZM149 334C139 348 140 364 149 376C159 364 159 348 153 335Z" />
-      {ARMS.map((points, i) => <path key={i} fill={i % 2 ? body : dark} d={limb(points, 15, 4)} />)}
-      <path fill={dark} d="M78 10C48 28 18 58 8 92C28 104 52 98 68 82ZM82 10C112 28 142 58 152 92C132 104 108 98 92 82Z" />
-      <path fill="none" strokeWidth="1.8" d="M24 88C36 74 50 58 62 44M136 88C124 74 110 58 98 44" />
-      <path fill={`url(#${id})`} d="M50 172C42 188 44 208 56 220C70 228 90 228 104 220C116 208 118 188 110 172Z" />
-      <path fill={`url(#${id})`} d="M80 6C56 36 40 78 40 126C40 154 46 172 58 182C72 189 88 189 102 182C114 172 120 154 120 126C120 78 104 36 80 6Z" />
-      <path fill={dark} fillOpacity="0.5" stroke="none" d="M80 26a5 7 0 1 0 .1 0ZM66 62a5 6 0 1 0 .1 0ZM92 74a6 7 0 1 0 .1 0ZM60 104a5 6 0 1 0 .1 0ZM84 112a4 5 0 1 0 .1 0ZM102 122a5 6 0 1 0 .1 0ZM70 142a5 5 0 1 0 .1 0Z" />
-      <path fill="none" strokeWidth="1.8" d="M50 126C51 142 54 154 60 164" stroke="#fffaf0" strokeOpacity="0.7" />
-      <Eye x={60} y={200} r={10} ink={ink} />
-      <Eye x={99} y={200} r={10} ink={ink} />
-    </>
-  );
-};
-
-/** On its side, with the fins to the right. */
-const SquidLying: Drawing = (props) => <g transform="matrix(0 1 -1 0 384 0)">{Squid(props)}</g>;
-
-const PETALS = 11;
-
-const Flower: Drawing = ({ id, colors }) => {
-  const [body, light, dark, ink] = colors;
-  const petals = Array.from({ length: PETALS }, (_, i) => {
-    const share = i / (PETALS - 1);
-    const angle = (-100 + 200 * share) * (Math.PI / 180);
-    const long = 78 - 12 * Math.abs(share - 0.5) + (i % 2 ? 0 : 9);
-    // From the cup outward, curling down at the tips.
-    const reach = (r: number, droop: number): Point => [90 + Math.sin(angle) * r, 112 - Math.cos(angle) * r + droop];
-    return { order: Math.abs(share - 0.5), path: limb([reach(6, 0), reach(long * 0.55, -5), reach(long, 6)], 9, 13), tip: reach(long + 3, 7) };
-  }).sort((a, b) => b.order - a.order);
-  return (
-    <>
-      <Shade id={id} colors={[light, body, dark, ink]} />
-      <path fill={ink} stroke="none" d={limb([[90, 118], [98, 170], [82, 230], [88, 300]], 5, 9)} />
-      <path fill={body} fillOpacity="0.28" stroke="none" d="M6 122C4 56 44 22 90 22C136 22 176 56 174 122C146 134 112 128 90 122C68 128 34 134 6 122Z" />
-      {petals.map(({ path }, i) => <path key={i} fill={`url(#${id})`} strokeWidth="2.2" d={path} />)}
-      {petals.map(({ tip: [x, y] }, i) => <circle key={i} cx={n(x)} cy={n(y)} r="4.2" fill={dark} strokeWidth="1.8" />)}
-      <path fill={dark} d="M72 106C74 124 82 134 90 136C98 134 106 124 108 106C98 100 82 100 72 106Z" />
     </>
   );
 };
@@ -275,9 +217,6 @@ const Star: Drawing = ({ id, colors }) => {
 const kinds: Record<Kind, { draw: Drawing; width: number; height: number }> = {
   fish: { draw: Fish, width: 200, height: 112 },
   dart: { draw: Dart, width: 220, height: 66 },
-  squid: { draw: Squid, width: 160, height: 384 },
-  'squid-lying': { draw: SquidLying, width: 384, height: 160 },
-  flower: { draw: Flower, width: 180, height: 300 },
   octopus: { draw: Octopus, width: 240, height: 220 },
   jelly: { draw: Jelly, width: 200, height: 284 },
   kelp: { draw: Kelp, width: 140, height: 300 },

@@ -108,16 +108,16 @@ data, and the still version and the canvas both draw from it.
 
 | Section | Water | What is in it |
 |---|---|---|
-| About | Bright teal | Sun rays, light on the surface, small fish |
-| Experience | Rose and plum | Squid, sea flowers |
+| About | Bright teal | Sun rays, light on the surface, painted goldfish |
+| Experience | Rose and plum | Two painted squids, painted sea flowers, goldfish along the curtain |
 | Systems | Deep teal | Long slow streams, octopus |
-| Skills | Dark violet | Few lines, two fish |
+| Skills | Dark violet | Few lines, two drawn fish |
 | Kind words | Near dark | Glowing jellyfish |
 | Contact | Almost black | The ocean floor, kelp, a sea star |
 
 - Light rays and surface light are in About only. The scenes after Experience become
   darker one by one.
-- The water, light, lines and creatures are drawn in code: no raster images.
+- The water, light and lines are drawn in code: no raster images.
 - **Streams.** `src/backdrop/streams.ts` holds one formula for all lines. The still version
   samples it to make SVG paths, and the shader contains the same formula. Time and
   depth change the frequency and the height of the waves; the pointer does not. Lines of
@@ -125,8 +125,14 @@ data, and the still version and the canvas both draw from it.
 - Lines are strong above and below the text and at the sides, and faint behind the text.
 - **Curtain.** A band of streams rises over the end of a section. It hides the change of
   color, and its last color is the top color of the section that it opens.
-- **Creatures** are SVG drawings in `src/backdrop/creatures.tsx`. They stay in the margins
-  and in open water. They never cover body text.
+- **Creatures** stay in the margins and in open water. They never cover body text.
+  The goldfish, squids and sea flowers are paintings, listed in `paintings` in
+  `src/backdrop/layers.ts`. All others are SVG drawings in `src/backdrop/creatures.tsx`.
+- A scene has painted fish or drawn fish, not both. Dark water makes the goldfish look
+  brown, so Systems, Skills and their curtains keep the drawn fish.
+- `light` in `scenes.ts` lowers the brightness of a painting, for depth.
+- Fish swim with the head in front, and turn round at each end of their way. One face is
+  easy to notice, so there are few goldfish, with different sizes and speeds.
 - The navigation bar takes the color of the section below it.
 
 ### Surface
@@ -149,7 +155,7 @@ data, and the still version and the canvas both draw from it.
 | R3F | Everything else | Canvas |
 
 - The prerendered HTML always contains the images and drawings. R3F replaces them only
-  after it has drawn all that are visible.
+  after it has drawn all that are visible and loaded.
 - R3F textures use those same `<img>` and `<svg>` elements, so nothing downloads twice.
   Creatures become textures at their exact size on the screen.
 - If R3F averages under 45fps for 3 seconds, switch to CSS mode for the visit.
@@ -170,8 +176,10 @@ data, and the still version and the canvas both draw from it.
 
 - Originals: `art/sprites/<name>.webp`, committed but not deployed.
 - Served: `public/assets/<name>.webp` (large) and `<name>-sm.webp` (small).
-- `scripts/encode-sprites.mjs` holds the crops and settings and rebuilds all 10 files.
-- `<img>` uses `srcset` and `sizes`, with explicit width and height.
+- The originals of the creatures are cut out: a clean edge, with nothing around them.
+- `scripts/encode-sprites.mjs` holds the crops and settings and rebuilds all 18 files.
+- `<img>` uses `srcset` and `sizes`, with explicit width and height. Creatures load lazily,
+  and all copies of one painting have the same `sizes`, so the browser gets one file.
 
 ### Budgets
 
@@ -180,6 +188,7 @@ data, and the still version and the canvas both draw from it.
 | First-load JavaScript | 80 KB gzip |
 | Scene file, loaded after first paint | 190 KB gzip |
 | Hero sprites | 120 KB small, 350 KB large |
+| Creature paintings | 150 KB small, 450 KB large |
 
 ## 5. Depth and SPEC MODE
 

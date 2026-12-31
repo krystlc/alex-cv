@@ -1,12 +1,14 @@
 /*
- * What moves in the backdrop, and the painted pictures of the hero. The HTML
- * version and the R3F scene both read this file and scenes.ts; where each layer
- * sits on the page is set once, in backdrop.css.
+ * What moves in the backdrop, and the painted pictures: those of the hero and the
+ * creatures. The HTML version and the R3F scene both read this file and scenes.ts;
+ * where each layer sits on the page is set once, in backdrop.css.
  */
 
 export type Motion =
   /** From side to side. */
   | 'drift'
+  /** The same, but it turns round at each end, so that its head is always in front. */
+  | 'swim'
   /** Up and down with a slight tilt, like a moored boat. */
   | 'bob';
 
@@ -14,7 +16,8 @@ export interface Moving {
   motion?: Motion;
   /** Seconds for one full swing. */
   period: number;
-  /** Farthest travel, as a share of the picture's width (drift) or height (bob). */
+  /** Farthest travel, as a share of the picture's width (drift, swim) or height (bob).
+      Below 0, a swimmer starts to the left. */
   reach: number;
   /** Farthest turn, in degrees. */
   turn: number;
@@ -34,6 +37,27 @@ export interface SpriteLayer extends Moving {
   /** Distance from the viewer: a higher layer covers a lower one. */
   z: number;
 }
+
+/** A painted creature. Several can share one picture, and so one download. */
+export interface Painting {
+  /** Size of the large file, width of the small one, and `<img sizes>`: see SpriteLayer. */
+  width: number;
+  height: number;
+  small: number;
+  sizes: string;
+  /** Which way its head points: 1 is right. */
+  heading: 1 | -1;
+}
+
+/** Each lists the widest place it has, so every copy of it asks for the same file. */
+export const paintings = {
+  fish: { width: 352, height: 299, small: 200, sizes: '(min-width: 64rem) 11vw, 4rem', heading: -1 },
+  'squid-violet': { width: 576, height: 469, small: 288, sizes: '(min-width: 64rem) 17vw, 6rem', heading: 1 },
+  'squid-coral': { width: 240, height: 354, small: 160, sizes: '(min-width: 64rem) 7rem, 3.3rem', heading: -1 },
+  'sea-flowers': { width: 544, height: 766, small: 400, sizes: '(min-width: 64rem) 17vw, 8.3rem', heading: 1 },
+} satisfies Record<string, Painting>;
+
+export type PaintingName = keyof typeof paintings;
 
 export const CENTRE = [0.5, 0.5] as const;
 
