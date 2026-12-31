@@ -106,14 +106,14 @@ the shades are always darker than the water, so they never make light text harde
 Each section is a scene of its own. `src/backdrop/scenes.ts` describes all of them as
 data, and the still version and the canvas both draw from it.
 
-| Section | Water | What is in it |
-|---|---|---|
-| About | Bright teal | Sun rays, light on the surface, painted goldfish |
-| Experience | Rose and plum | Two painted squids, painted sea flowers, goldfish along the curtain |
-| Systems | Deep teal | Long slow streams, octopus |
-| Skills | Dark violet | Few lines, two drawn fish |
-| Kind words | Near dark | Glowing jellyfish |
-| Contact | Almost black | The ocean floor, kelp, a sea star |
+| Section | Water | Near | Far |
+|---|---|---|---|
+| About | Bright teal | Sun rays, light on the surface, goldfish | Two goldfish |
+| Experience | Rose and plum | Two squids, sea flowers, goldfish along the curtain | Sea flowers |
+| Systems | Deep teal | Long slow streams, octopus, barracuda | Barracuda |
+| Skills | Dark violet | Few lines, one large barracuda | Barracuda, kelp |
+| Kind words | Near dark | Two glowing jellyfish | Whale, jellyfish |
+| Contact | Almost black | The ocean floor, kelp, a sea star | A second row of kelp |
 
 - Light rays and surface light are in About only. The scenes after Experience become
   darker one by one.
@@ -126,13 +126,18 @@ data, and the still version and the canvas both draw from it.
 - **Curtain.** A band of streams rises over the end of a section. It hides the change of
   color, and its last color is the top color of the section that it opens.
 - **Creatures** stay in the margins and in open water. They never cover body text.
-  The goldfish, squids and sea flowers are paintings, listed in `paintings` in
-  `src/backdrop/layers.ts`. All others are SVG drawings in `src/backdrop/creatures.tsx`.
-- A scene has painted fish or drawn fish, not both. Dark water makes the goldfish look
-  brown, so Systems, Skills and their curtains keep the drawn fish.
+  Animals and plants are paintings, listed in `paintings` in `src/backdrop/layers.ts`.
+  Only the sea star, the bubbles and the glow of the jellyfish are SVG drawings, in
+  `src/backdrop/creatures.tsx`.
+- **Depth.** Each scene has a background, `far` in `scenes.ts`. It is behind the lines and
+  shades of the section. Its paintings are dim (`opacity` 0.5 or less), slower than the
+  near ones, and different in size or direction. They use the same files.
+- Dark water makes the goldfish look brown, so Systems and Skills have the barracuda.
+- The whale is the largest creature. It is there one time.
+- The kelp hangs past the side at which its painting ends.
 - `light` in `scenes.ts` lowers the brightness of a painting, for depth.
 - Fish swim with the head in front, and turn round at each end of their way. One face is
-  easy to notice, so there are few goldfish, with different sizes and speeds.
+  easy to notice, so there are few of each, with different sizes and speeds.
 - The navigation bar takes the color of the section below it.
 
 ### Surface
@@ -177,7 +182,8 @@ data, and the still version and the canvas both draw from it.
 - Originals: `art/sprites/<name>.webp`, committed but not deployed.
 - Served: `public/assets/<name>.webp` (large) and `<name>-sm.webp` (small).
 - The originals of the creatures are cut out: a clean edge, with nothing around them.
-- `scripts/encode-sprites.mjs` holds the crops and settings and rebuilds all 18 files.
+  The kelp has no margin at its foot and at one side.
+- `scripts/encode-sprites.mjs` holds the crops and settings and rebuilds all 32 files.
 - `<img>` uses `srcset` and `sizes`, with explicit width and height. Creatures load lazily,
   and all copies of one painting have the same `sizes`, so the browser gets one file.
 
@@ -188,7 +194,7 @@ data, and the still version and the canvas both draw from it.
 | First-load JavaScript | 80 KB gzip |
 | Scene file, loaded after first paint | 190 KB gzip |
 | Hero sprites | 120 KB small, 350 KB large |
-| Creature paintings | 150 KB small, 450 KB large |
+| Creature paintings | 220 KB small, 600 KB large |
 
 ## 5. Depth and SPEC MODE
 

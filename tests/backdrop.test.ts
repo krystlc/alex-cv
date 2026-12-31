@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { after, before, test } from 'node:test'
 import { createServer, type ViteDevServer } from 'vite'
+import type { Creature } from '../src/backdrop/scenes.ts'
 
 // The drawing rules that the still version and the canvas share.
 let server: ViteDevServer
@@ -55,7 +56,7 @@ test('every curtain ends in the colour of the section it opens', () => {
 test('layer names are unique, so each drawing finds its own place', () => {
   const names = [
     ...allBands().map(({ name }) => name),
-    ...data.scenes.flatMap(({ riders = [], creatures = [] }) => [...riders, ...creatures].map(({ name }) => name)),
+    ...data.scenes.flatMap((scene) => data.animalsOf(scene).map(({ name }) => name)),
   ]
   assert.equal(new Set(names).size, names.length)
 })
@@ -75,32 +76,39 @@ test('every painting has a large and a small file of the size that the page is t
 })
 
 test('swimmers look the way they set off, and riders the way the lines carry them', () => {
-  // In fish.webp the head is on the left, and the drawn fish look to the right.
-  // So a goldfish that goes right is turned over (-1), and a drawn fish is not (1).
+  // In the paintings of these the head is on the left, so one that goes right is turned over (-1).
   const faces = {
+    'about-far-fish-1': 1,
+    'about-far-fish-2': -1,
     'about-fish-1': -1,
     'about-fish-2': 1,
     'about-fish-3': 1,
     'reef-fish-1': -1,
     'reef-fish-2': -1,
-    'systems-dart-1': 1,
-    'systems-dart-2': 1,
-    'systems-dart-3': 1,
-    'deep-fish': 1,
-    'skills-dart': 1,
-    'dusk-fish-1': -1,
-    'dusk-fish-2': 1,
+    'systems-far-barracuda': -1,
+    'systems-barracuda': -1,
+    'deep-far-barracuda': 1,
+    'deep-barracuda': -1,
+    'skills-barracuda': -1,
+    'dusk-far-barracuda': -1,
+    'dusk-barracuda': 1,
+    'far-whale': 1,
   }
-  const swimmers = data.scenes.flatMap(({ riders = [], creatures = [] }) => (
-    [...riders, ...creatures.filter(({ motion }) => motion === 'swim')]
-  ))
+  const swimmers = data.scenes.flatMap(data.animalsOf).filter(({ motion }) => motion === 'swim')
   assert.deepEqual(Object.fromEntries(swimmers.map((swimmer) => [swimmer.name, data.faceOf(swimmer)])), faces)
 })
 
-test('a scene has painted fish or drawn fish, not both', () => {
-  for (const { id, riders = [], creatures = [], passer } of data.scenes) {
-    const fish = [...riders, ...creatures, ...(passer ? [passer] : [])]
-      .filter((look) => ('painting' in look ? look.painting === 'fish' : ['fish', 'dart'].includes(look.kind)))
-    assert.ok(new Set(fish.map((look) => 'painting' in look)).size <= 1, id)
+test('every scene has a background: dim paintings, slower than the clear ones', () => {
+  const pace = ({ period, wiggle }: Pick<Creature, 'period' | 'wiggle'>) => period || wiggle!.period
+  for (const { id, far = [], creatures = [] } of data.scenes) {
+    assert.ok(far.length > 0, id)
+    for (const creature of far) {
+      assert.ok('painting' in creature, creature.name)
+      assert.ok((creature.opacity ?? 1) <= 0.5, creature.name)
+      const near = creatures.filter((other) => 'painting' in other && other.motion === creature.motion)
+      for (const other of near) {
+        assert.ok(pace(creature) > pace(other), `${creature.name}, ${other.name}`)
+      }
+    }
   }
 })

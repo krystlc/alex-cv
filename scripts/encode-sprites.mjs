@@ -3,7 +3,8 @@
  *   pnpm sprites     (needs `cwebp`, from Google's libwebp tools)
  *
  * Every original is cropped to its artwork plus a margin of 8px. The originals of
- * the creatures are already cut out and cropped, with nothing around them.
+ * the creatures are already cut out and cropped, with nothing around them. The kelp
+ * has no margin at its foot and on the side where the painting itself is cut off.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, statSync } from 'node:fs';
@@ -20,6 +21,13 @@ const sprites = {
   'squid-violet': [null, 576, 288],
   'squid-coral': [null, 240, 160],
   'sea-flowers': [null, 544, 400],
+  whale: [null, 960, 336],
+  barracuda: [null, 800, 288],
+  octopus: [null, 512, 256],
+  'jellyfish-1': [null, 336, 192],
+  'jellyfish-2': [null, 336, 192],
+  'kelp-left': [null, 480, 208],
+  'kelp-right': [null, 480, 208],
 };
 
 const at = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));

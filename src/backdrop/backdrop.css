@@ -204,18 +204,26 @@
 
 /* A rider's place is the middle of its body, `--start` of the way along the lines. */
 .curtain .creature {
-  --w: clamp(4rem, 7vw, 7.5rem);
+  --w: clamp(5.5rem, 9vw, 9.5rem);
   left: calc(50% + (var(--start) - 0.5) * max(100%, 64rem));
-  margin: calc(-0.15 * var(--w)) 0 0 calc(-0.5 * var(--w));
+  margin: calc(-0.18 * var(--w)) 0 0 calc(-0.5 * var(--w));
 }
 
-/* The painted fish is rounder. */
-.curtain img.creature {
+.curtain [data-layer='systems-far-barracuda'] {
+  --w: clamp(3.5rem, 5.5vw, 6rem);
+}
+
+.curtain [data-layer='skills-barracuda'] {
+  --w: clamp(4.5rem, 7vw, 7.5rem);
+}
+
+/* The goldfish is rounder than the barracuda. */
+.curtain [data-layer^='reef-fish'] {
   --w: clamp(3.2rem, 5vw, 5.4rem);
   margin-top: calc(-0.42 * var(--w));
 }
 
-.curtain img[data-layer='reef-fish-2'] {
+.curtain [data-layer='reef-fish-2'] {
   --w: clamp(2.6rem, 3.8vw, 4rem);
 }
 
@@ -237,6 +245,16 @@
   --w: 4rem;
   bottom: calc(var(--rise) + 0.2 * var(--shore));
   left: 74%;
+}
+
+[data-layer='about-far-fish-1'] {
+  --w: 1.8rem;
+  bottom: calc(var(--rise) + 0.02 * var(--shore));
+  left: 58%;
+}
+
+[data-layer='about-far-fish-2'] {
+  display: none;
 }
 
 [data-layer='about-bubbles'] {
@@ -263,7 +281,7 @@
 
 /* Rooted out of sight, behind the next curtain. They end below the text, however
    low the window is: the picture is 1.41 times as high as it is wide. */
-[data-layer^='reef-flowers'] {
+[data-layer*='flowers'] {
   --room: calc((var(--rise) + var(--shore) - 1.5rem) / 1.41);
   bottom: 0;
 }
@@ -276,6 +294,15 @@
 [data-layer='reef-flowers-2'] {
   --w: min(32vw, 0.6 * var(--room));
   right: 2%;
+}
+
+[data-layer='reef-far-flowers-1'] {
+  --w: min(34vw, 0.72 * var(--room));
+  left: 36%;
+}
+
+[data-layer='reef-far-flowers-2'] {
+  display: none;
 }
 
 /* Over the title: it takes its height from the title, which comes right after it. */
@@ -295,7 +322,7 @@
   overflow: visible;
 }
 
-/* The deep: an octopus beside the title of Systems, and lone fish in the open water. */
+/* The deep: an octopus beside the title of Systems, and barracuda in the open water. */
 
 [data-layer='deep-octopus'] {
   --w: 6.5rem;
@@ -309,53 +336,101 @@
   left: 42%;
 }
 
-[data-layer='deep-fish'] {
-  --w: 4rem;
-  bottom: calc(var(--rise) + 0.35 * var(--shore));
+[data-layer='deep-barracuda'] {
+  --w: 7.5rem;
+  bottom: calc(var(--rise) + 0.12 * var(--shore));
+  right: 9%;
+}
+
+/* Between the curtain and the title. */
+[data-layer='deep-far-barracuda'] {
+  --w: 5rem;
+  top: calc(0.62 * var(--calm));
+  right: 14%;
+}
+
+[data-layer='dusk-barracuda'] {
+  --w: 9rem;
+  bottom: calc(var(--rise) + 0.12 * var(--shore));
+  left: 45%;
+}
+
+[data-layer='dusk-far-barracuda'] {
+  --w: 4.5rem;
+  top: calc(0.64 * var(--calm));
   right: 12%;
 }
 
-[data-layer='dusk-fish-1'] {
-  --w: 4rem;
-  bottom: calc(var(--rise) + 0.6 * var(--shore));
-  left: 18%;
+/* Rooted behind the next curtain, and hung past the side at which the painting ends.
+   It ends below the text: it is 1.92 times as high as it is wide. */
+[data-layer='dusk-far-kelp'] {
+  --w: calc((var(--rise) + var(--shore) - 1.2rem) / 1.92);
+  bottom: 0;
+  left: calc(-0.08 * var(--w));
 }
 
-[data-layer='dusk-fish-2'] {
-  --w: 2.8rem;
-  bottom: calc(var(--rise) + 0.25 * var(--shore));
-  right: 16%;
-}
-
-[data-layer='glow-jelly-1'] {
-  --w: 6rem;
-  bottom: calc(var(--rise) - 0.2 * var(--shore));
+/* Between the curtain and the title. */
+[data-layer='far-whale'] {
+  --w: min(46vw, 14rem);
+  top: calc(var(--calm) - 0.5 * var(--w) - 0.8rem);
   right: 8%;
 }
 
-[data-layer='glow-jelly-2'] {
-  --w: 4rem;
-  bottom: calc(var(--rise) + 0.1 * var(--shore));
-  left: 14%;
+/* The painting is 1.61 times as high as it is wide, and the middle of its glow is in its bell. */
+[data-layer='glow-jelly-1'],
+[data-layer='glow-1'] {
+  --jelly: 5rem;
+  --bottom: calc(var(--rise) - 0.28 * var(--shore));
+  --right: 9%;
 }
 
-[data-layer='glow-jelly-3'] {
-  display: none;
+[data-layer='glow-jelly-2'],
+[data-layer='glow-2'] {
+  --jelly: 3.6rem;
+  --bottom: calc(var(--rise) + 0.04 * var(--shore));
+  --right: 74%;
 }
 
-/* The kelp stands in the corners of the footer, with its roots out of sight. */
+[data-layer^='glow-jelly'] {
+  --w: var(--jelly);
+  right: var(--right);
+  bottom: var(--bottom);
+}
+
+[data-layer='glow-1'],
+[data-layer='glow-2'] {
+  --w: calc(1.5 * var(--jelly));
+  right: calc(var(--right) - 0.25 * var(--jelly));
+  bottom: calc(var(--bottom) + 0.46 * var(--jelly));
+}
+
+[data-layer='far-jelly'] {
+  --w: 2.4rem;
+  bottom: calc(var(--rise) + 0.2 * var(--shore));
+  left: 48%;
+}
+
+/* The kelp stands in the corners of the footer. It hangs past the side at which the
+   painting ends, by more than it sways. A dim row stands behind it. */
 
 [data-layer^='floor-kelp'] {
   --w: var(--kelp);
-  bottom: calc(-0.08 * var(--w));
+  --out: calc(-0.08 * var(--w));
+  bottom: 0;
 }
 
-[data-layer='floor-kelp-1'] {
-  left: 0;
+[data-layer^='floor-far-kelp'] {
+  --w: calc(1.14 * var(--kelp));
+  --out: calc(-0.2 * var(--w));
+  bottom: 0;
 }
 
-[data-layer='floor-kelp-2'] {
-  right: 0;
+[data-layer$='kelp-1'] {
+  left: var(--out);
+}
+
+[data-layer$='kelp-2'] {
+  right: var(--out);
 }
 
 [data-layer='floor-star'] {
@@ -439,6 +514,19 @@
     left: 78%;
   }
 
+  [data-layer='about-far-fish-1'] {
+    --w: clamp(2.6rem, 3.4vw, 3.4rem);
+    bottom: calc(var(--rise) + 0.75 * var(--shore));
+    left: 38%;
+  }
+
+  [data-layer='about-far-fish-2'] {
+    --w: clamp(2rem, 2.6vw, 2.6rem);
+    display: block;
+    bottom: calc(var(--rise) + 0.35 * var(--shore));
+    left: 7%;
+  }
+
   [data-layer='about-bubbles'] {
     --w: 2.6rem;
     bottom: calc(var(--rise) + 1.9 * var(--shore));
@@ -484,38 +572,64 @@
     left: auto;
   }
 
-  [data-layer='deep-fish'] {
-    --w: 6rem;
-    right: 24%;
-  }
-
-  [data-layer='dusk-fish-1'] {
-    --w: 7rem;
-    top: calc(1.05 * var(--calm));
-    right: 14%;
-    bottom: auto;
-    left: auto;
-  }
-
-  [data-layer='dusk-fish-2'] {
-    --w: 4.5rem;
-    top: calc(0.85 * var(--calm));
-    right: 28%;
-    bottom: auto;
-  }
-
-  [data-layer='glow-jelly-1'] {
-    --w: clamp(8rem, 12vw, 12rem);
+  [data-layer='deep-barracuda'] {
+    --w: clamp(9rem, 13vw, 13rem);
+    right: 22%;
     bottom: calc(var(--rise) - 0.2 * var(--shore));
+  }
+
+  [data-layer='deep-far-barracuda'] {
+    --w: clamp(6rem, 9vw, 9rem);
+    top: calc(0.75 * var(--calm));
+    right: 42%;
+  }
+
+  /* Two of the lists are short, and leave the right half of the page open below them. */
+  [data-layer='dusk-barracuda'] {
+    --w: clamp(15rem, 25vw, 27rem);
+    bottom: calc(var(--rise) + 0.6 * var(--shore));
+    left: 59%;
+  }
+
+  [data-layer='dusk-far-barracuda'] {
+    --w: clamp(7rem, 11vw, 12rem);
+    top: calc(0.9 * var(--calm));
+    right: 16%;
+  }
+
+  /* The first list is short too. */
+  [data-layer='dusk-far-kelp'] {
+    --w: calc((var(--rise) + var(--shore) + 4rem) / 1.92);
+  }
+
+  /* Beside the title. It ends above the quote, however low the window is: it is half
+     as high as it is wide. */
+  [data-layer='far-whale'] {
+    --w: min(30vw, 2 * (0.88 * var(--calm) + 4rem));
+    top: calc(0.12 * var(--calm));
     right: 5%;
   }
 
-  [data-layer='glow-jelly-2'] {
-    --w: 6.5rem;
-    bottom: calc(var(--rise) - 0.1 * var(--shore));
-    left: 30%;
+  [data-layer='glow-jelly-1'],
+  [data-layer='glow-1'] {
+    --jelly: clamp(6.6rem, 10vw, 10rem);
+    --right: 5%;
   }
 
+  [data-layer='glow-jelly-2'],
+  [data-layer='glow-2'] {
+    --jelly: 5.2rem;
+    --bottom: calc(var(--rise) - 0.15 * var(--shore));
+    --right: 63%;
+  }
+
+  [data-layer='far-jelly'] {
+    --w: 3.4rem;
+    bottom: calc(var(--rise) + 0.1 * var(--shore));
+    left: 57%;
+  }
+
+  /* Over the end of the title, and beside it where there is room. */
   [data-layer='reef-flowers-1'] {
     --w: min(17vw, 17rem, var(--room));
     left: 3%;
@@ -524,6 +638,22 @@
   [data-layer='reef-flowers-2'] {
     --w: min(12.5vw, 12.5rem, 0.8 * var(--room));
     right: 4%;
+  }
+
+  [data-layer^='floor-far-kelp'] {
+    --w: calc(1.45 * var(--kelp));
+    --out: calc(-0.3 * var(--w));
+  }
+
+  [data-layer='reef-far-flowers-1'] {
+    --w: min(12vw, 12rem, 0.78 * var(--room));
+    left: 17%;
+  }
+
+  [data-layer='reef-far-flowers-2'] {
+    --w: min(9vw, 9rem, 0.62 * var(--room));
+    display: block;
+    right: 14.5%;
   }
 
   :root {
@@ -651,11 +781,16 @@
 
 /* The quotes leave the right side of the page free. */
 @media (min-width: 84rem) {
-  [data-layer='glow-jelly-3'] {
-    --w: 8rem;
-    display: block;
-    top: calc(0.8 * var(--calm));
-    right: 3%;
+  [data-layer='far-jelly'] {
+    --w: 5rem;
+    top: calc(1.1 * var(--calm));
+    right: 4%;
+    bottom: auto;
+    left: auto;
+  }
+
+  [data-layer='far-whale'] {
+    right: 16%;
   }
 }
 
