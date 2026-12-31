@@ -452,9 +452,10 @@
     right: 12%;
   }
 
-  /* In the open water between the flowers. */
+  /* In the open water between the flowers. It ends below the text, however low the
+     window is: as it bobs and tilts, it reaches 1.58 times its width. */
   [data-layer='reef-squid-2'] {
-    --w: clamp(5.5rem, 7vw, 7rem);
+    --w: min(clamp(5.5rem, 7vw, 7rem), (0.05 * var(--rise) + var(--shore) - 0.75rem) / 1.58);
     right: 34%;
     bottom: calc(0.95 * var(--rise));
   }

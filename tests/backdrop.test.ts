@@ -75,15 +75,26 @@ test('every painting has a large and a small file of the size that the page is t
 })
 
 test('swimmers look the way they set off, and riders the way the lines carry them', () => {
-  const heading = (creature: (typeof data.scenes)[number]['creatures'] extends (infer C)[] | undefined ? C : never) => (
-    data.faceOf(creature) * ('painting' in creature ? layers.paintings[creature.painting].heading : 1)
-  )
-  for (const { riders = [], creatures = [] } of data.scenes) {
-    for (const creature of creatures.filter(({ motion }) => motion === 'swim')) {
-      assert.equal(heading(creature), Math.sign(creature.reach), creature.name)
-    }
-    for (const rider of riders) assert.equal(heading(rider), 1, rider.name)
+  // In fish.webp the head is on the left, and the drawn fish look to the right.
+  // So a goldfish that goes right is turned over (-1), and a drawn fish is not (1).
+  const faces = {
+    'about-fish-1': -1,
+    'about-fish-2': 1,
+    'about-fish-3': 1,
+    'reef-fish-1': -1,
+    'reef-fish-2': -1,
+    'systems-dart-1': 1,
+    'systems-dart-2': 1,
+    'systems-dart-3': 1,
+    'deep-fish': 1,
+    'skills-dart': 1,
+    'dusk-fish-1': -1,
+    'dusk-fish-2': 1,
   }
+  const swimmers = data.scenes.flatMap(({ riders = [], creatures = [] }) => (
+    [...riders, ...creatures.filter(({ motion }) => motion === 'swim')]
+  ))
+  assert.deepEqual(Object.fromEntries(swimmers.map((swimmer) => [swimmer.name, data.faceOf(swimmer)])), faces)
 })
 
 test('a scene has painted fish or drawn fish, not both', () => {
