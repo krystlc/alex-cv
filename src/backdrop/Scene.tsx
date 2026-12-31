@@ -655,7 +655,10 @@ function Layers({ onLive, onFail }: SceneProps) {
     // Paintings load when the reader comes near, so the canvas does not wait for the rest.
     const drawing = allAnimals.some((creature) => {
       if (drawn.has(creature.name) || !(boxes[creature.name]?.width > 0)) return false;
-      return !('painting' in creature) || (findLayer(creature.name) as HTMLImageElement).naturalWidth > 0;
+      if (!('painting' in creature)) return true;
+      // A far copy of a loaded file has a width too, but it is not complete until the reader comes near.
+      const img = findLayer(creature.name) as HTMLImageElement;
+      return img.complete && img.naturalWidth > 0;
     });
     if (waiting || drawing) return;
     live.current = true;
