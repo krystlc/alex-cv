@@ -16,7 +16,7 @@ function Manifest({ system, index }: { system: System; index: number }) {
         </div>
         <dl>
           <div>
-            <dt className="tech">Stack / Contract</dt>
+            <dt className="tech">Stack</dt>
             <dd className="tech">
               {stack.map((name, i) => <Fragment key={name}><span>{name}{i < stack.length - 1 && ' ·'}</span> </Fragment>)}
             </dd>
@@ -50,9 +50,9 @@ export function Systems() {
       <div className="manifests">
         {/* Column heads for the eye; each row carries its own labels for everyone else. */}
         <div className="manifest__cells manifests__head tech" aria-hidden="true">
-          <span>System Name</span>
+          <span>System</span>
           <div>
-            <span>Stack / Contract</span>
+            <span>Stack</span>
             <span>Role / Outcome</span>
           </div>
         </div>

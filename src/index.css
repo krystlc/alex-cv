@@ -423,7 +423,7 @@ dt {
   padding-block: 0.6rem;
 }
 
-/* Ship Manifests: rows with labels, and a grid with column heads where there is room. */
+/* Selected systems: rows with labels, and a grid with column heads where there is room. */
 
 .manifests {
   margin-top: 2rem;

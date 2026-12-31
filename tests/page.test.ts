@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { after, before, test } from 'node:test'
 import { createServer, type ViteDevServer } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -82,4 +83,32 @@ test('spec mode knows every section on the page, in order, as valid JSON', () =>
   const ids = [...html.matchAll(/<(?:header|section|footer) id="([^"]+)"/g)].map(([, id]) => id)
   assert.deepEqual(specs.specs.map(({ id }) => id), ids)
   for (const { spec } of specs.specs) assert.deepEqual(JSON.parse(specs.compactJson(spec)), spec)
+})
+
+// Site copy: the pictures carry the theme, the words do not.
+const RETIRED = [
+  'web worlds', 'unmistakably human', 'rock-solid', 'playful', 'Frontend Craft', 'Voyages', 'Ship Manifests',
+  'Tools of the tide', 'Notes on the breeze', 'coastal tea', 'something durable', 'spearheaded',
+  'Stack / Contract', 'OH, HELLO THERE', 'DoD-grade', 'Web3',
+]
+
+test('no retired phrase is left on the page, in the text files, in the structured data or in the page source', async () => {
+  const source = await readFile(new URL('../index.html', import.meta.url), 'utf8')
+  const places = { page: decode(html), source, jsonLd: JSON.stringify(page.jsonLd), specs: JSON.stringify(specs.specs), ...page.files }
+  for (const [place, content] of Object.entries(places)) {
+    for (const phrase of RETIRED) assert.ok(!content.toLowerCase().includes(phrase.toLowerCase()), `${place}: ${phrase}`)
+  }
+})
+
+test('the section headings are the approved ones, in order', () => {
+  const headings = [...html.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map(([, heading]) => heading)
+  assert.deepEqual(headings, [
+    'Architecture and design systems', 'Experience', 'Selected systems', 'Technical skills', 'Recommendation', 'Get in touch',
+  ])
+})
+
+test('the hero shows the same three lines as the share image', () => {
+  for (const line of [
+    'Available for Q1 2027', 'Deterministic harnesses for non-deterministic systems.', 'React, Vue, R3F, and spec-driven AI agents',
+  ]) assert.ok(text.includes(line), line)
 })

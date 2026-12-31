@@ -37,9 +37,9 @@ it is decoration, and the page is complete without it.
 | Depth | id | Nav | Content |
 |---|---|---|---|
 | 0m / SURFACE | `top` | AV | Hero |
-| between | `about` | About | Current paragraphs and three facts |
+| between | `about` | About | Three paragraphs and three facts |
 | -40m / BELOW THE LINE | `experience` | Experience | Roles: title, company, dates if known |
-| same zone | `systems` | Systems | Ship Manifests grid, then `skills` |
+| same zone | `systems` | Systems | Selected systems grid, then `skills` |
 | below | `testimonial` | none | Kind words |
 | -100m / OCEAN FLOOR | `contact` | Contact | Footer |
 
@@ -59,17 +59,17 @@ the links go in a menu; the pill stays visible.
 No art behind any of it. The rail `0m / SURFACE ↓` sits at the right edge in open sky,
 above the waves.
 
-**Ship Manifests.** One `<article>` per system in a horizontal grid with 1px
-translucent borders and no shadows. Columns: `System Name`, `Stack / Contract`,
+**Selected systems.** One `<article>` per system in a horizontal grid with 1px
+translucent borders and no shadows. Columns: `System`, `Stack`,
 `Role / Outcome`, `Inspect Spec →`. Below 768px each row stacks with visible labels.
 `Inspect Spec →` expands the row to show its JSON.
 
 | System | Stack | Role / outcome, from `cv.ts` |
 |---|---|---|
-| Real-time point of sale, SuperSonic POS | React, GraphQL, React Native | Senior Software Engineer. Real-time features end to end; led the authentication revamp for PCI compliance |
-| Department of Defense software, TheIncLab | React, TypeScript | Software Engineer. Delivered mission-critical software; technical lead for junior developers |
-| Booking system, The WELL | Nuxt, PostgreSQL, Redis | Frontend Engineer. High-traffic booking with real-time availability; directed the frontend roadmap |
-| This site | React, Tailwind CSS, R3F | Prerendered static site; one content source generates the page, JSON-LD and `llms.txt` |
+| Real-time point of sale, SuperSonic POS | React, GraphQL, React Native | Senior Software Engineer. Real-time features end to end; led the authentication overhaul for PCI compliance |
+| Department of Defense software, TheIncLab | React, TypeScript | Software Engineer. Delivered mission-critical software; served as technical lead for junior developers |
+| Booking system, The WELL | Nuxt, PostgreSQL, Redis | Frontend Engineer. Built high-traffic booking with real-time availability; directed the frontend roadmap |
+| This site | React, Tailwind CSS, R3F | Prerendered static site. One typed content source generates the page, JSON-LD, `llms.txt` and `resume.md`; WebGL loads after first paint |
 | Spec-Driven Agent Workflow | Claude Code, Firstmate, no-mistakes, SPEC.md | Designer & operator. Directs AI agents through an approved spec, isolated workspaces and automated checks; no change merges without human approval |
 
 **Skills.** All 22 stay, as a `<dl>` with the existing four groups. The filter buttons
@@ -78,7 +78,7 @@ and drawn icons go.
 **Kind words.** Jeremy Ramos's three excerpts stay word for word, in a `<figure>` with
 the LinkedIn source link.
 
-**Footer.** "Let’s build something durable." with `Copy Resume (Markdown)`, Email,
+**Footer.** "Get in touch" with `Copy Resume (Markdown)`, Email,
 GitHub and LinkedIn. Under GitHub, `VIEW COMMIT HISTORY →` links to
 `https://github.com/krystlc/alex-cv/commits/main`.
 
@@ -234,7 +234,7 @@ preload), `index.html` (fonts), `src/index.css` (tokens), `src/App.tsx`,
 - Budgets are met. Typecheck, lint and build pass.
 
 ### Phase 3A: Layout and content
-**Scope:** nav, hero, About, Experience, Ship Manifests, Skills, Kind words, footer.
+**Scope:** nav, hero, About, Experience, Selected systems, Skills, Kind words, footer.
 **Files:** `src/content/cv.ts`, `src/App.tsx`, `src/index.css`, `src/ui/*`.
 **Accept when:**
 - All section 3 text is in the prerendered HTML, with one `h1` and ordered headings.
