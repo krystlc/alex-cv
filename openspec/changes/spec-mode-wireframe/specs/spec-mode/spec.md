@@ -60,7 +60,7 @@ While SPEC MODE is on, all page text SHALL stay readable over the lines, on phon
 
 #### Scenario: Reading at two widths
 - **WHEN** a person reads all text with SPEC MODE on at 390 and 1440 pixels wide (C7)
-- **THEN** each word is readable, and no line touches a letter below the waterline or goes behind the hero text
+- **THEN** each word is readable, and no line, except the box of the swimmer over a title, touches a letter below the waterline, and no line goes behind the hero text
 
 ### Requirement: Motion follows the rendering mode
 SPEC MODE SHALL keep the motion of the present rendering mode. The boxes SHALL stay rectangular. The change

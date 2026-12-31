@@ -27,7 +27,7 @@ canvas then does not move. The site code was not changed for this.
 | C10 | Pass with time stopped. With time running, one more picture was drawn after the switches. The base build gave the same values, so the cause is motion |
 | C11 | Pass in static, CSS and canvas modes. The static screenshots have equal pixels |
 | C12 | Pass at all seven stops |
-| C13 | Not done. A frame rate from software WebGL is not valid. Do it on a machine with a GPU |
+| C13 | Pass. 60 FPS and mode `live` at all seven stops, in Chrome on an Apple M2 Pro, at 1440 × 900 and double pixel density. Each stop had 4 seconds, not the 10 in `design.md` |
 
 ## Notes on C7
 

@@ -859,7 +859,7 @@
   outline-offset: -1px;
 }
 
-/* No line touches a letter. */
+/* No line touches a letter, except the box of the swimmer over a title. */
 [data-spec] :is(.chapter, .footer) {
   text-shadow:
     1px 0 var(--water-low), -1px 0 var(--water-low), 0 1px var(--water-low), 0 -1px var(--water-low),
