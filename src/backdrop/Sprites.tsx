@@ -1,9 +1,9 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ComponentProps } from 'react';
 import { CreatureDrawing } from './creatures';
-import { sprites, type Moving, type SpriteLayer } from './layers';
+import { paintings, sprites, type Moving, type Painting, type SpriteLayer } from './layers';
 import {
-  frontWave, inkLevels, placeGlints, sceneOf, waves, type Band, type Creature, type Glints as Patches,
-  type Rays as Light, type Rider,
+  faceOf, frontWave, inkLevels, placeGlints, sceneOf, waves, type Band, type Creature, type Glints as Patches,
+  type Look, type Rays as Light, type Rider,
 } from './scenes';
 import { UNITS, lineAt, linePath } from './streams';
 
@@ -21,20 +21,30 @@ const motionStyle = ({ period, reach, turn, root }: Moving) => ({
 
 const spriteClass = (motion?: string) => (motion ? `sprite sprite--${motion}` : 'sprite');
 
-function Sprite(layer: SpriteLayer) {
-  const { name, width, height, small, sizes, motion } = layer;
+type FileProps = Pick<Painting, 'width' | 'height' | 'small' | 'sizes'> & { file: string } & ComponentProps<'img'>;
+
+/** A picture that has a large and a small file. */
+function Picture({ file, small, ...rest }: FileProps) {
   return (
     <img
-      className={spriteClass(motion)}
-      data-layer={name}
-      src={`./assets/${name}-sm.webp`}
-      srcSet={`./assets/${name}-sm.webp ${small}w, ./assets/${name}.webp ${width}w`}
-      sizes={sizes}
-      width={width}
-      height={height}
+      src={`./assets/${file}-sm.webp`}
+      srcSet={`./assets/${file}-sm.webp ${small}w, ./assets/${file}.webp ${rest.width}w`}
       alt=""
       decoding="async"
       fetchPriority="low"
+      {...rest}
+    />
+  );
+}
+
+function Sprite(layer: SpriteLayer) {
+  const { name, width, height, small, sizes, motion } = layer;
+  return (
+    <Picture
+      file={name}
+      {...{ width, height, small, sizes }}
+      className={spriteClass(motion)}
+      data-layer={name}
       style={motionStyle(layer)}
     />
   );
@@ -140,23 +150,50 @@ export function Sky() {
   );
 }
 
-function Animal({ creature, style }: { creature: Creature; style?: CSSProperties }) {
-  const { name, kind, colors, motion } = creature;
+interface BodyProps {
+  look: Look;
+  id: string;
+  className: string;
+  style: CSSProperties;
+  'data-layer'?: string;
+}
+
+/** The creature itself, painted or drawn. */
+function Body({ look, id, style, ...rest }: BodyProps) {
+  if (!('painting' in look)) return <CreatureDrawing kind={look.kind} colors={look.colors} id={id} style={style} {...rest} />;
+  const { painting, light = 1 } = look;
+  const { width, height, small, sizes } = paintings[painting];
+  // All of them are below the first screen.
   return (
-    <CreatureDrawing
-      kind={kind}
-      id={name}
-      colors={colors}
-      className={`${spriteClass(motion)} creature`}
-      data-layer={name}
-      style={{ ...motionStyle(creature), ...style }}
+    <Picture
+      file={painting}
+      {...{ width, height, small, sizes }}
+      loading="lazy"
+      style={light < 1 ? { ...style, filter: `brightness(${light})` } : style}
+      {...rest}
     />
   );
 }
 
-/** At rest, a rider is somewhere along its line. */
-function riderPlace(band: Band, { level, start }: Rider): CSSProperties {
-  return { left: `${start * 100}%`, top: `${lineAt(band, start, level) * 100}%` };
+const mirrored = (face: number) => (face < 0 ? { scale: '-1 1' } : undefined);
+
+function Animal({ creature, style }: { creature: Creature; style?: CSSProperties }) {
+  const { name, motion } = creature;
+  const face = faceOf(creature);
+  return (
+    <Body
+      look={creature}
+      id={name}
+      className={`${spriteClass(motion)} creature`}
+      data-layer={name}
+      style={{ ...motionStyle(creature), '--face': face, ...mirrored(face), ...style } as CSSProperties}
+    />
+  );
+}
+
+/** At rest, a rider is somewhere along its line. The stylesheet knows how wide the lines are. */
+function riderPlace(band: Band, { level, start }: Rider) {
+  return { '--start': start, top: `${lineAt(band, start, level) * 100}%` } as CSSProperties;
 }
 
 const alpha = (light: number) => Math.round(light * 100) / 100;
@@ -238,9 +275,15 @@ export function Water({ scene }: { scene: string }) {
 export function Passer({ scene }: { scene: string }) {
   const { passer } = sceneOf(scene);
   if (!passer) return null;
+  const { mirror, tilt, ...look } = passer;
   return (
     <div className={`passer passer--${scene}`} aria-hidden="true">
-      <CreatureDrawing {...passer} id={`passer-${scene}`} className="passer__body" />
+      <Body
+        look={look}
+        id={`passer-${scene}`}
+        className="passer__body"
+        style={{ ...mirrored(mirror ? -1 : 1), ...(tilt && { rotate: `${tilt}deg` }) }}
+      />
     </div>
   );
 }
