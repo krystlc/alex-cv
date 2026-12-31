@@ -90,7 +90,7 @@ export const files = {
       `- Role: ${workflow.role}`,
       `- Tools used: ${workflow.stack.join(', ')}`,
       `- Practices: ${skillsIn('AI')}`,
-      `- In the open: [the spec for this site](${contact.spec}) and [its commit history](${contact.commits})`,
+      `- Source: [the spec for this site](${contact.spec}) and [its commit history](${contact.commits})`,
     ].join('\n'),
     ...skillsSection,
     '## Recommendation',

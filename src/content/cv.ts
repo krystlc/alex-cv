@@ -10,7 +10,7 @@ export const intro = {
   initials: 'AV',
   availability: 'Available for Q1 2027',
   thesis: 'Deterministic harnesses for non-deterministic systems.',
-  experience: '8+ yrs crafting web worlds',
+  experience: '8+ years in frontend engineering',
   stack: 'React, Vue, R3F, and spec-driven AI agents',
 };
 
@@ -23,16 +23,16 @@ export const nav = [
 ];
 
 export const about = {
-  title: 'Crafting joyful, resilient web worlds',
+  title: 'Architecture and design systems',
   paragraphs: [
-    'I’m Alex Valle, a Senior Frontend Engineer who loves turning complex product ideas into interfaces that feel warm, fast, and unmistakably human.',
-    'Over the past eight years I’ve led design systems, React and Vue architectures, and full-stack TypeScript platforms—balancing playful motion with rock-solid accessibility.',
-    'Today I also orchestrate AI coding agents: splitting work across subagents, matching each task to the right model, and keeping token use lean.',
+    'I’m Alex Valle, a senior frontend engineer. I turn complex product requirements into fast, accessible interfaces. My work includes point-of-sale, defense and booking systems.',
+    'Over the past eight years I’ve led design systems, React and Vue architectures, and full-stack TypeScript platforms, balancing motion design with WCAG accessibility.',
+    'I also direct AI coding agents from an approved spec: work split across subagents, each task routed to a suitable model, automated checks, and human approval before merge.',
   ],
   facts: [
-    { value: '8+ yrs', label: 'Frontend Craft' },
+    { value: '8+ years', label: 'Frontend engineering' },
     { value: 'AI Agents', label: 'Subagents & MCP' },
-    { value: 'Full-Stack', label: 'React & Vue' },
+    { value: 'Full-Stack', label: 'React, Vue & Node.js' },
   ],
 };
 
@@ -47,28 +47,28 @@ export interface Job {
 }
 
 export const experience: { title: string; jobs: Job[] } = {
-  title: 'Voyages & roles',
+  title: 'Experience',
   jobs: [
     {
       role: 'Senior Software Engineer',
       company: 'SuperSonic POS',
       href: 'https://www.linkedin.com/company/supersonic-pos',
       stack: ['React', 'GraphQL', 'React Native'],
-      summary: 'Deliver real-time point-of-sale features end to end, and spearheaded the authentication revamp for PCI compliance.',
+      summary: 'Deliver real-time point-of-sale features end to end. Led the authentication overhaul for PCI compliance.',
     },
     {
       role: 'Software Engineer',
       company: 'TheIncLab',
       href: 'https://www.linkedin.com/company/the-inc-lab',
       stack: ['React', 'TypeScript'],
-      summary: 'Delivered mission-critical software for the Department of Defense, and acted as technical lead for junior developers.',
+      summary: 'Delivered mission-critical software for the Department of Defense. Served as technical lead for junior developers.',
     },
     {
       role: 'Frontend Engineer',
       company: 'The WELL',
       href: 'https://www.linkedin.com/company/well1',
       stack: ['Nuxt', 'PostgreSQL', 'Redis'],
-      summary: 'Engineered a high-traffic booking system with real-time availability, and directed the frontend roadmap.',
+      summary: 'Built a high-traffic booking system with real-time availability. Directed the frontend roadmap.',
     },
   ],
 };
@@ -91,33 +91,33 @@ export const workflow: System = {
 };
 
 export const systems: { title: string; items: System[] } = {
-  title: 'Ship Manifests',
+  title: 'Selected systems',
   items: [
     {
       system: 'Real-time point of sale',
       company: 'SuperSonic POS',
       stack: ['React', 'GraphQL', 'React Native'],
       role: 'Senior Software Engineer',
-      outcome: 'Real-time features end to end; led the authentication revamp for PCI compliance.',
+      outcome: 'Real-time features end to end; led the authentication overhaul for PCI compliance.',
     },
     {
       system: 'Department of Defense software',
       company: 'TheIncLab',
       stack: ['React', 'TypeScript'],
       role: 'Software Engineer',
-      outcome: 'Delivered mission-critical software; technical lead for junior developers.',
+      outcome: 'Delivered mission-critical software; served as technical lead for junior developers.',
     },
     {
       system: 'Booking system',
       company: 'The WELL',
       stack: ['Nuxt', 'PostgreSQL', 'Redis'],
       role: 'Frontend Engineer',
-      outcome: 'High-traffic booking with real-time availability; directed the frontend roadmap.',
+      outcome: 'Built high-traffic booking with real-time availability; directed the frontend roadmap.',
     },
     {
       system: 'This site',
       stack: ['React', 'Tailwind CSS', 'R3F'],
-      outcome: 'Prerendered static site; one content source generates the page, JSON-LD and llms.txt.',
+      outcome: 'Prerendered static site. One typed content source generates the page, JSON-LD, llms.txt and resume.md; WebGL loads after first paint.',
     },
     workflow,
   ],
@@ -128,12 +128,12 @@ export type SkillGroup = (typeof skillGroups)[number];
 
 /** The page lists each skill once, under its first group. */
 export const skills: { title: string; items: { name: string; groups: SkillGroup[] }[] } = {
-  title: 'Tools of the tide',
+  title: 'Technical skills',
   items: [
-    { name: 'Orchestration', groups: ['AI'] },
+    { name: 'Agent Orchestration', groups: ['AI'] },
     { name: 'Subagents', groups: ['AI'] },
     { name: 'Codex & herdr', groups: ['AI'] },
-    { name: 'MCP Practices', groups: ['AI', 'Systems'] },
+    { name: 'MCP', groups: ['AI', 'Systems'] },
     { name: 'Model Routing', groups: ['AI'] },
     { name: 'Token Efficiency', groups: ['AI'] },
     { name: 'React', groups: ['Frontend', 'Full-Stack'] },
@@ -142,12 +142,12 @@ export const skills: { title: string; items: { name: string; groups: SkillGroup[
     { name: 'Svelte', groups: ['Frontend'] },
     { name: 'Design Systems', groups: ['Frontend', 'Systems'] },
     { name: 'Tailwind CSS', groups: ['Frontend', 'Systems'] },
-    { name: 'WCAG A11y', groups: ['Frontend', 'Systems'] },
-    { name: 'Web Motion', groups: ['Frontend'] },
+    { name: 'WCAG Accessibility', groups: ['Frontend', 'Systems'] },
+    { name: 'Web Animation', groups: ['Frontend'] },
     { name: 'Node.js', groups: ['Full-Stack'] },
     { name: 'GraphQL', groups: ['Systems', 'Full-Stack'] },
     { name: 'PostgreSQL', groups: ['Full-Stack'] },
-    { name: 'Nest.js', groups: ['Systems', 'Full-Stack'] },
+    { name: 'NestJS', groups: ['Systems', 'Full-Stack'] },
     { name: 'React Native', groups: ['Frontend'] },
     { name: 'CesiumJS', groups: ['Frontend'] },
     { name: 'TanStack & Zod', groups: ['Frontend', 'Full-Stack'] },
@@ -157,7 +157,7 @@ export const skills: { title: string; items: { name: string; groups: SkillGroup[
 
 /** A real person, quoted word for word. */
 export const testimonial = {
-  title: 'Notes on the breeze',
+  title: 'Recommendation',
   name: 'Jeremy Ramos',
   role: 'Engineering & Product Executive',
   href: 'https://www.linkedin.com/in/alexv/#recommendations',
@@ -169,8 +169,8 @@ export const testimonial = {
 };
 
 export const contact = {
-  title: 'Let’s build something durable.',
-  intro: 'Open to Q1 senior frontend & design-system roles, or a friendly chat over coastal tea.',
+  title: 'Get in touch',
+  intro: 'Open to senior frontend and design-system roles for Q1 2027, or a technical conversation.',
   email: 'alex.valle@gmail.com',
   github: 'https://github.com/krystlc',
   spec: 'https://github.com/krystlc/alex-cv/blob/main/SPEC.md',
