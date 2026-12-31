@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Backdrop } from './backdrop/Backdrop';
-import { Sea } from './backdrop/Sprites';
 import { About } from './ui/About';
 import { Experience } from './ui/Experience';
 import { Footer } from './ui/Footer';
@@ -29,7 +28,6 @@ export default function App() {
       <main>
         <Hero />
         <div className="depths">
-          <Sea />
           <About />
           <Experience />
           <Systems />

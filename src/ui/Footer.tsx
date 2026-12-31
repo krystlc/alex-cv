@@ -1,4 +1,5 @@
-import { Floor } from '../backdrop/Sprites';
+import { sceneStyle } from '../backdrop/scenes';
+import { Water } from '../backdrop/Sprites';
 import { contact } from '../content/cv';
 import { CopyButton } from './CopyButton';
 
@@ -8,8 +9,8 @@ export function Footer() {
   const { title, intro, email, github, commits, linkedin } = contact;
 
   return (
-    <footer id="contact" className="footer" aria-labelledby="contact-title">
-      <Floor />
+    <footer id="contact" className="footer" aria-labelledby="contact-title" style={sceneStyle('contact')}>
+      <Water scene="contact" />
       <p className="chapter__depth tech tech--depth">-100m / OCEAN FLOOR</p>
       <h2 id="contact-title">{title}</h2>
       <p>{intro}</p>

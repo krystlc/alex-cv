@@ -1,10 +1,13 @@
+import { sceneStyle } from '../backdrop/scenes';
+import { Water } from '../backdrop/Sprites';
 import { testimonial } from '../content/cv';
 
 export function KindWords() {
   const { title, name, role, href, excerpts } = testimonial;
 
   return (
-    <section id="testimonial" className="chapter" aria-labelledby="testimonial-title">
+    <section id="testimonial" className="chapter" aria-labelledby="testimonial-title" style={sceneStyle('testimonial')}>
+      <Water scene="testimonial" />
       <h2 id="testimonial-title">{title}</h2>
       <figure className="words">
         <blockquote cite={href}>

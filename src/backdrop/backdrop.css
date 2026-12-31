@@ -11,6 +11,11 @@
   --waves: max(30svh, 12rem);
   --clouds: max(24svh, 9.5rem);
   --kelp: 7rem;
+  /* Under water: open water above the text of a section, the room its creatures have
+     below the text, and how far the next curtain rises over it. */
+  --calm: clamp(7rem, 20svh, 12rem);
+  --shore: 7.5rem;
+  --rise: clamp(8rem, 22svh, 13rem);
   /* The side margins of the page, and the widest the hero text gets. */
   --edge: max(clamp(1.4rem, 5.8vw, 5.8rem), (100vw - 84rem) / 2);
   --hero-text: 36rem;
@@ -26,9 +31,7 @@
   position: relative;
 }
 
-.sky,
-.sea,
-.floor {
+.sky {
   position: absolute;
   z-index: -2;
   inset: 0;
@@ -36,14 +39,9 @@
   pointer-events: none;
 }
 
-/* Reaches above the footer, which can be shorter than the kelp. */
-.floor {
-  top: calc(-1 * var(--kelp));
-}
-
 /* The colours are layers of their own, so the canvas can go between them and the text. */
 .hero::before,
-.depths::before,
+.chapter::before,
 .footer::before {
   position: absolute;
   z-index: -3;
@@ -55,12 +53,14 @@
   background: linear-gradient(var(--color-sky-top), var(--color-sky-low));
 }
 
-.depths::before {
-  background: linear-gradient(var(--color-ocean) 45%, var(--color-abyss));
+/* One colour as far down as the curtain reaches, which ends in it. */
+.chapter::before,
+.footer::before {
+  background: linear-gradient(var(--water-top) var(--calm), var(--water-middle) calc(1.8 * var(--calm)), var(--water-low));
 }
 
-.footer::before {
-  background: var(--color-abyss);
+#about::before {
+  background: linear-gradient(var(--water-top), var(--water-middle) var(--calm), var(--water-low));
 }
 
 .scene {
@@ -131,19 +131,6 @@
   width: 108%;
 }
 
-.wave__line {
-  fill: none;
-  stroke: var(--color-sky-top);
-  stroke-opacity: 0.5;
-  stroke-width: 1.6;
-  vector-effect: non-scaling-stroke;
-}
-
-.wave__line--lower {
-  stroke-opacity: 0.22;
-  transform: translateY(50px);
-}
-
 /* Both are sunk into the wave in front, measured from its lowest point: the
    island by its uneven bottom 16%, the boat by its painted water. */
 
@@ -159,72 +146,232 @@
   left: 10%;
 }
 
-/* The sea */
+/*
+ * The scenes. The water of a section fills it, and its curtain also rises over
+ * the end of the section before. On small screens the drawings keep a width of
+ * their own and are cropped, because squeezed waves would look steep.
+ */
+
+.water {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  overflow-x: clip;
+  pointer-events: none;
+}
+
+.curtain {
+  position: absolute;
+  top: calc(-1 * var(--rise));
+  right: 0;
+  left: 0;
+  height: calc(var(--rise) + 0.86 * var(--calm));
+}
+
+.band {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: max(100%, 64rem);
+  height: 100%;
+  transform: translateX(-50%);
+}
+
+.ink path {
+  vector-effect: non-scaling-stroke;
+}
 
 .rays {
   position: absolute;
   top: 0;
   right: 0;
   left: 0;
-  height: 90svh;
-  background: linear-gradient(
-    108deg,
-    transparent 38%, rgb(244 239 230 / 0.07) 44%, transparent 50%,
-    transparent 57%, rgb(244 239 230 / 0.055) 61%, transparent 65%,
-    transparent 70%, rgb(244 239 230 / 0.06) 78%, transparent 86%
-  );
-  mask-image: linear-gradient(transparent, #000 8%, transparent);
+  height: min(5 * var(--calm), 100%);
 }
 
-[data-layer='jellyfish-1'],
-[data-layer='jellyfish-2'] {
+.glints {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: max(100%, 48rem);
+  height: calc(0.92 * var(--calm));
+  transform: translateX(-50%);
+}
+
+.creature {
+  overflow: visible;
+}
+
+/* A rider's place is the middle of its body. */
+.curtain .creature {
+  --w: clamp(4rem, 7vw, 7.5rem);
+  margin: calc(-0.15 * var(--w)) 0 0 calc(-0.5 * var(--w));
+}
+
+/* Small screens have no margins, so everyone stays in the open water below the text. */
+
+[data-layer^='about-fish'] {
+  bottom: calc(var(--rise) + 0.42 * var(--shore));
+}
+
+[data-layer='about-fish-1'] {
+  --w: 5.5rem;
+  left: 12%;
+}
+
+[data-layer='about-fish-2'] {
+  --w: 3.8rem;
+  bottom: calc(var(--rise) + 0.62 * var(--shore));
+  left: 40%;
+}
+
+[data-layer='about-fish-3'] {
+  --w: 3.2rem;
+  left: 62%;
+}
+
+[data-layer='about-fish-4'] {
+  --w: 4.6rem;
+  bottom: calc(var(--rise) + 0.68 * var(--shore));
+  left: 74%;
+}
+
+[data-layer='about-bubbles'] {
+  --w: 1.6rem;
+  bottom: calc(var(--rise) + 0.55 * var(--shore));
+  left: 34%;
+}
+
+[data-layer='reef-squid-1'] {
+  --w: 8rem;
+  top: calc(0.36 * var(--calm));
+  right: 6%;
+}
+
+[data-layer='reef-squid-2'],
+[data-layer='reef-bubbles'] {
+  display: none;
+}
+
+/* Rooted behind the next curtain, whose highest line can sink this far. */
+[data-layer^='reef-flower'] {
+  bottom: calc(0.42 * var(--rise));
+}
+
+[data-layer='reef-flower-1'] {
+  --w: 5rem;
+  left: 3%;
+}
+
+[data-layer='reef-flower-2'] {
+  --w: 6.2rem;
+  left: 17%;
+}
+
+[data-layer='reef-flower-3'] {
+  --w: 4.4rem;
+  left: 36%;
+}
+
+[data-layer='reef-flower-4'] {
+  --w: 5.6rem;
+  right: 4%;
+}
+
+[data-layer='reef-flower-5'] {
+  --w: 4.4rem;
+  right: 21%;
+}
+
+/* Over the title: it takes its height from the title, which comes right after it. */
+
+.passer {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  left: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.passer__body {
+  display: block;
+  overflow: visible;
+}
+
+/* The deep: an octopus beside the title of Systems, and lone fish in the open water. */
+
+[data-layer='deep-octopus'] {
   --w: 6.5rem;
-  opacity: 0.08;
+  bottom: calc(var(--rise) + 0.1 * var(--shore));
+  left: 10%;
 }
 
-[data-layer='jellyfish-1'] {
-  top: 26%;
-  right: 2%;
+[data-layer='deep-bubbles'] {
+  --w: 1.6rem;
+  bottom: calc(var(--rise) + 0.6 * var(--shore));
+  left: 42%;
 }
 
-[data-layer='jellyfish-2'] {
-  top: 52%;
-  left: 1%;
+[data-layer='deep-fish'] {
+  --w: 4rem;
+  bottom: calc(var(--rise) + 0.35 * var(--shore));
+  right: 12%;
 }
 
-/* Hung past the edges the painting is cut off at, by more than it sways. */
+[data-layer='dusk-fish-1'] {
+  --w: 4rem;
+  bottom: calc(var(--rise) + 0.6 * var(--shore));
+  left: 18%;
+}
 
-[data-layer='kelp-left'],
-[data-layer='kelp-right'] {
+[data-layer='dusk-fish-2'] {
+  --w: 2.8rem;
+  bottom: calc(var(--rise) + 0.25 * var(--shore));
+  right: 16%;
+}
+
+[data-layer='glow-jelly-1'] {
+  --w: 6rem;
+  bottom: calc(var(--rise) - 0.2 * var(--shore));
+  right: 8%;
+}
+
+[data-layer='glow-jelly-2'] {
+  --w: 4rem;
+  bottom: calc(var(--rise) + 0.1 * var(--shore));
+  left: 14%;
+}
+
+[data-layer='glow-jelly-3'] {
+  display: none;
+}
+
+/* The kelp stands in the corners of the footer, with its roots out of sight. */
+
+[data-layer^='floor-kelp'] {
   --w: var(--kelp);
-  bottom: calc(-0.1 * var(--w));
+  bottom: calc(-0.08 * var(--w));
 }
 
-[data-layer='kelp-left'] {
-  left: calc(-0.09 * var(--w));
+[data-layer='floor-kelp-1'] {
+  left: 0;
 }
 
-[data-layer='kelp-right'] {
-  right: calc(-0.09 * var(--w));
+[data-layer='floor-kelp-2'] {
+  right: 0;
+}
+
+[data-layer='floor-star'] {
+  --w: 2.6rem;
+  right: calc(1.3 * var(--kelp));
+  bottom: 1.1rem;
 }
 
 @media (min-width: 48rem) {
   :root {
     --kelp: clamp(8rem, 15vw, 16rem);
-  }
-
-  [data-layer='jellyfish-1'],
-  [data-layer='jellyfish-2'] {
-    opacity: 0.1;
-  }
-
-  [data-layer='jellyfish-1'] {
-    --w: clamp(8rem, 15vw, 16rem);
-  }
-
-  [data-layer='jellyfish-2'] {
-    --w: clamp(7rem, 12vw, 13rem);
-    left: -3.5vw;
   }
 
   [data-layer='cliff-cottage'] {
@@ -276,16 +423,162 @@
     --w: min(19vw, 34svh, 19rem);
     left: 44%;
   }
+
+  /* The left column of About is open water below its title. */
+
+  [data-layer^='about-fish'] {
+    left: auto;
+  }
+
+  [data-layer='about-fish-1'] {
+    --w: clamp(7rem, 10vw, 10rem);
+    bottom: calc(var(--rise) + 1.5 * var(--shore));
+    left: 15%;
+  }
+
+  [data-layer='about-fish-2'] {
+    --w: clamp(4.5rem, 6vw, 6rem);
+    bottom: calc(var(--rise) + 2.1 * var(--shore));
+    left: 31%;
+  }
+
+  [data-layer='about-fish-3'] {
+    --w: clamp(3.5rem, 4.6vw, 5rem);
+    bottom: calc(var(--rise) + 0.75 * var(--shore));
+    left: 27%;
+  }
+
+  [data-layer='about-fish-4'] {
+    --w: clamp(5rem, 7vw, 7rem);
+    bottom: calc(var(--rise) + 0.2 * var(--shore));
+    left: 82%;
+  }
+
+  [data-layer='about-bubbles'] {
+    --w: 2.6rem;
+    bottom: calc(var(--rise) + 1.9 * var(--shore));
+    left: 25.5%;
+  }
+
+  /* Beside the title. */
+  [data-layer='reef-squid-1'] {
+    --w: clamp(14rem, 21vw, 21rem);
+    top: calc(0.62 * var(--calm));
+    right: 11%;
+  }
+
+  /* Whole, in the middle of the margin. */
+  [data-layer='reef-squid-2'] {
+    --w: min(0.72 * var(--edge), 6.5rem);
+    display: block;
+    top: 40%;
+    right: calc(0.5 * (var(--edge) - var(--w)));
+  }
+
+  [data-layer='reef-bubbles'] {
+    --w: 2rem;
+    display: block;
+    top: 31%;
+    right: calc(0.5 * (var(--edge) - var(--w)));
+  }
+
+  /* Beside the title. */
+  [data-layer='deep-octopus'] {
+    --w: clamp(10rem, 15vw, 15rem);
+    top: calc(0.26 * var(--calm));
+    right: 12%;
+    bottom: auto;
+    left: auto;
+  }
+
+  [data-layer='deep-bubbles'] {
+    --w: 2.4rem;
+    top: calc(0.4 * var(--calm));
+    right: 9.5%;
+    bottom: auto;
+    left: auto;
+  }
+
+  [data-layer='deep-fish'] {
+    --w: 6rem;
+    right: 24%;
+  }
+
+  [data-layer='dusk-fish-1'] {
+    --w: 7rem;
+    top: calc(1.05 * var(--calm));
+    right: 14%;
+    bottom: auto;
+    left: auto;
+  }
+
+  [data-layer='dusk-fish-2'] {
+    --w: 4.5rem;
+    top: calc(0.85 * var(--calm));
+    right: 28%;
+    bottom: auto;
+  }
+
+  [data-layer='glow-jelly-1'] {
+    --w: clamp(8rem, 12vw, 12rem);
+    bottom: calc(var(--rise) - 0.2 * var(--shore));
+    right: 5%;
+  }
+
+  [data-layer='glow-jelly-2'] {
+    --w: 6.5rem;
+    bottom: calc(var(--rise) - 0.1 * var(--shore));
+    left: 30%;
+  }
+
+  [data-layer='reef-flower-1'] {
+    --w: 7.5rem;
+    left: 2%;
+  }
+
+  [data-layer='reef-flower-2'] {
+    --w: 9.5rem;
+    left: 10%;
+  }
+
+  [data-layer='reef-flower-3'] {
+    --w: 6.5rem;
+    left: 21%;
+  }
+
+  [data-layer='reef-flower-4'] {
+    --w: 9rem;
+    right: 3%;
+  }
+
+  [data-layer='reef-flower-5'] {
+    --w: 6.5rem;
+    right: 15%;
+  }
+
+  :root {
+    --shore: clamp(8rem, 18svh, 11rem);
+  }
+
+  /* Less lives below the text down here. */
+  #systems,
+  #skills {
+    --shore: 5rem;
+  }
+
+  #testimonial {
+    --shore: 9rem;
+  }
 }
 
 /* Motion: `css` moves the sprites, `live` means the canvas has replaced them. */
 
-[data-backdrop='live'] :is(.sprite, .waves .wave, .rays) {
+[data-backdrop='live'] :is(.sprite, .waves .wave, .band, .rays, .glints) {
   visibility: hidden;
 }
 
 /* Each quarter of a swing eases like a sine, starting from rest in the middle. */
-[data-backdrop='css'] :is(.sprite--drift, .sprite--bob, .sprite--pulse, .sprite--sway, .wave),
+[data-backdrop='css'] :is(.sprite--drift, .sprite--bob, .wave),
 :is([data-backdrop='r3f'], [data-backdrop='live']) .wave--front {
   animation: var(--swing) var(--period) infinite;
 }
@@ -296,14 +589,6 @@
 
 .sprite--bob {
   --swing: bob;
-}
-
-.sprite--pulse {
-  --swing: pulse;
-}
-
-.sprite--sway {
-  --swing: sway;
 }
 
 .wave {
@@ -327,18 +612,60 @@
   75% { transform: translateY(var(--reach)) rotate(calc(-1 * var(--turn))); }
 }
 
-@keyframes pulse {
-  0%, 50%, 100% { transform: none; }
-  0%, 50% { animation-timing-function: ease-out; }
-  25%, 75% { animation-timing-function: ease-in; }
-  25% { transform: translateY(calc(-1 * var(--reach))) scale(1.03, 0.98); }
-  75% { transform: translateY(var(--reach)) scale(0.97, 1.02); }
+
+/* Across the page, then a long rest out of sight. It rises while it crosses, so in
+   About it has left the title before the text beside it begins. */
+
+[data-backdrop]:not([data-backdrop='static']) .passer {
+  display: block;
 }
 
-@keyframes sway {
-  0%, 50%, 100% { transform: none; }
-  0%, 50% { animation-timing-function: ease-out; }
-  25%, 75% { animation-timing-function: ease-in; }
-  25% { transform: rotate(var(--turn)); }
-  75% { transform: rotate(calc(-1 * var(--turn))); }
+.passer {
+  animation: cross 64s linear 6s infinite both;
+}
+
+.passer__body {
+  width: var(--w);
+  animation: climb 64s linear 6s infinite both;
+}
+
+.passer--about {
+  /* In a grid it would start at the top of the section, not at the title. */
+  top: var(--calm);
+  --w: 6.5rem;
+  --from: 5rem;
+  --to: -6.5rem;
+}
+
+.passer--experience,
+.passer--systems {
+  --w: 9.5rem;
+  --from: 0rem;
+  --to: 0rem;
+}
+
+@keyframes cross {
+  0% { transform: translateX(-12rem); }
+  60%, 100% { transform: translateX(calc(100% + 1rem)); }
+}
+
+@keyframes climb {
+  0%, 8% { transform: translateY(var(--from)) rotate(0deg); animation-timing-function: ease-in-out; }
+  28%, 100% { transform: translateY(var(--to)); }
+}
+
+/* The quotes leave the right side of the page free. */
+@media (min-width: 84rem) {
+  [data-layer='glow-jelly-3'] {
+    --w: 8rem;
+    display: block;
+    top: calc(0.8 * var(--calm));
+    right: 3%;
+  }
+}
+
+@media (max-width: 63.99rem) {
+  [data-backdrop] .passer {
+    display: none !important;
+  }
 }

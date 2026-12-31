@@ -363,12 +363,10 @@ h1 {
 }
 
 .chapter {
-  padding: clamp(5.5rem, 14svh, 9rem) var(--edge) clamp(2rem, 6svh, 4rem);
+  position: relative;
+  /* Room for the light or the curtain above the text, and for the next curtain below it. */
+  padding: var(--calm) var(--edge) calc(var(--rise) + var(--shore));
   line-height: 1.6;
-}
-
-.depths > .chapter:last-child {
-  padding-bottom: clamp(5.5rem, 16svh, 10rem);
 }
 
 .chapter__depth {
@@ -570,8 +568,8 @@ dt {
 /* The footer: between the kelp or, on phones, above it. */
 
 .footer {
-  /* The kelp is 1.95 times as high as it is wide. */
-  padding: clamp(4rem, 12svh, 7rem) var(--edge) calc(2 * var(--kelp) + 1rem);
+  /* The kelp is 2.15 times as high as it is wide. */
+  padding: var(--calm) var(--edge) calc(2.2 * var(--kelp) + 1rem);
   line-height: 1.6;
 }
 
@@ -719,6 +717,7 @@ dt {
     flex-direction: column;
     gap: 0;
     padding: 0.5rem;
+    --color-accent: var(--color-accent-fill);
     color: var(--color-ink);
     background: var(--color-sky-top);
     border: 1px solid var(--color-ink);
@@ -830,7 +829,7 @@ dt {
 
   .footer {
     padding-inline: max(var(--edge), var(--kelp) + 2rem);
-    padding-bottom: 4rem;
+    padding-bottom: 8rem;
   }
 }
 

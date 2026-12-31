@@ -1,9 +1,13 @@
+import { sceneStyle } from '../backdrop/scenes';
+import { Passer, Water } from '../backdrop/Sprites';
 import { experience } from '../content/cv';
 
 export function Experience() {
   return (
-    <section id="experience" className="chapter" aria-labelledby="experience-title">
+    <section id="experience" className="chapter" aria-labelledby="experience-title" style={sceneStyle('experience')}>
+      <Water scene="experience" />
       <p className="chapter__depth tech tech--depth">-40m / BELOW THE LINE</p>
+      <Passer scene="experience" />
       <h2 id="experience-title">{experience.title}</h2>
       <ol className="roles">
         {experience.jobs.map(({ role, company, href, dates }) => (

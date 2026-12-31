@@ -18,7 +18,7 @@ You need Node.js 24 and pnpm.
 | `pnpm dev` | Starts the development server |
 | `pnpm typecheck` | Checks the types |
 | `pnpm lint` | Checks the code style |
-| `pnpm test` | Tests the prerendered page and the generated files |
+| `pnpm test` | Tests the prerendered page, the generated files and the drawing rules of the water |
 | `pnpm build` | Checks the types and writes the site to `dist/` |
 | `pnpm preview` | Serves `dist/` on your computer |
 | `pnpm sprites` | Makes the images in `public/assets/` again from `art/sprites/`. This needs `cwebp` |
@@ -58,12 +58,15 @@ The page selects one of three modes:
 
 | Mode | Used when |
 |---|---|
-| Static | The visitor prefers reduced motion, or JavaScript is off |
-| CSS | The device is a phone or has low power, or WebGL2 is not available |
+| Static | The visitor prefers reduced motion, the device is a phone, or JavaScript is off |
+| CSS | The device has low power, or WebGL2 is not available |
 | Canvas | All other conditions |
 
 The canvas uses React Three Fiber. The page loads it after the first paint. If the
 canvas is too slow, the page changes to the CSS mode.
+
+Each section has its own scene. The colors, lines and creatures of all scenes are in
+`src/backdrop/scenes.ts`. All modes draw from this file.
 
 ## Deployment
 

@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { createRoot, extend, useFrame, useThree } from '@react-three/fiber';
-import { CanvasTexture, Color, MathUtils, Mesh, PlaneGeometry, ShaderMaterial, type IUniform } from 'three';
+import {
+  BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Mesh, PlaneGeometry, ShaderMaterial, type IUniform,
+} from 'three';
 import { getDepth, subscribeDepth } from '../state/depth';
-import { CREST, RAYS_Z, sprites, waves, type SpriteLayer, type WaveLayer } from './layers';
+import { sprites, type Moving, type SpriteLayer } from './layers';
+import {
+  inkLevels, placeGlints, scenes, waves, type Band, type Creature, type Glints, type Rays, type Rider, type Wiggle,
+} from './scenes';
+import { bendGlsl, lineAt, turnAt } from './streams';
 
 /*
  * The backdrop on a canvas. This is the only file that imports three.js or
@@ -33,8 +39,7 @@ interface Box {
   opacity: number;
 }
 
-const PULSE_OPACITY = [0.08, 0.12] as const;
-const MAX_DPR = 1.5;
+const MAX_DPR = 2;
 const MIN_FPS = 45;
 /** Seconds: how long to let the page settle, then how long to average over. */
 const WARM_UP = 1;
@@ -58,6 +63,21 @@ const flatVertex = /* glsl */ `
   }
 `;
 
+/** Bends the picture across the axis its body lies along. */
+const spriteVertex = /* glsl */ `
+  uniform vec4 wiggle; // amp, cycles, turn, 1 when the body lies along x
+  uniform float still;
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    float along = mix(1.0 - uv.y, uv.x, wiggle.w);
+    float free = abs(along - still);
+    float push = wiggle.x * free * free * sin(${(2 * Math.PI).toFixed(6)} * wiggle.y * free - wiggle.z);
+    vec3 place = position + vec3(push * (1.0 - wiggle.w), push * wiggle.w, 0.0);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(place, 1.0);
+  }
+`;
+
 const spriteFragment = /* glsl */ `
   uniform sampler2D map;
   uniform float opacity;
@@ -67,46 +87,112 @@ const spriteFragment = /* glsl */ `
   }
 `;
 
-const waveVertex = /* glsl */ `
-  uniform float amp, cycles, phase, shift, height;
-  varying float vBelow;
+/* Bands: `position` holds a place along the line, not on the page. */
+
+const fillVertex = /* glsl */ `
+  ${bendGlsl}
+  uniform vec2 size;
+  attribute vec4 top, low;
+  attribute float level;
+  varying vec4 vTop, vLow;
+  varying float vBelow, vShare;
   void main() {
-    float angle = ${(2 * Math.PI).toFixed(6)} * cycles * uv.x + shift;
-    float drop = amp * (1.0
-      + ${CREST.main} * sin(angle + phase)
-      + ${CREST.detail} * sin(angle * ${CREST.detailCycles} + phase * ${CREST.detailPhase}));
-    vec3 place = position;
-    place.y -= uv.y * drop;
-    vBelow = (1.0 - uv.y) * (1.0 - drop) * height;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(place, 1.0);
+    float crest = level + amp * bend(position.x, level);
+    float y = mix(crest, 1.0, position.y);
+    vTop = top;
+    vLow = low;
+    vBelow = (y - crest) * size.y;
+    vShare = (y - level + amp) / (1.0 - level + amp);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x - 0.5, 0.5 - y, 0.0, 1.0);
   }
 `;
 
-const waveFragment = /* glsl */ `
+const fillFragment = /* glsl */ `
+  varying vec4 vTop, vLow;
+  varying float vBelow, vShare;
+  void main() {
+    vec4 color = mix(vTop, vLow, clamp(vShare, 0.0, 1.0));
+    float shown = color.a * smoothstep(0.0, 1.2, vBelow);
+    gl_FragColor = vec4(color.rgb * shown, shown);
+  }
+`;
+
+const inkVertex = /* glsl */ `
+  ${bendGlsl}
+  uniform vec2 size;
+  uniform float width;
+  attribute float level;
+  attribute vec2 strength;
+  varying float vAcross, vHalf, vShown;
+  vec2 at(float u) {
+    return vec2(u, level + amp * bend(u, level)) * size;
+  }
+  void main() {
+    float u = position.x;
+    vec2 here = at(u);
+    vec2 along = normalize(at(u + 0.001) - at(u - 0.001));
+    // A brush is never quite even.
+    vHalf = 0.5 * width * (1.0 + 0.3 * sin(9.0 * u + 40.0 * level));
+    vAcross = position.y * (vHalf + 1.0);
+    vShown = mix(strength.y, strength.x, smoothstep(0.0, 0.12, min(u, 1.0 - u)));
+    vec2 place = (here + vec2(-along.y, along.x) * vAcross) / size;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(place.x - 0.5, 0.5 - place.y, 0.0, 1.0);
+  }
+`;
+
+const inkFragment = /* glsl */ `
   uniform vec3 color;
-  uniform float height;
-  varying float vBelow;
-  float line(float at) {
-    return 1.0 - smoothstep(0.5, 1.3, abs(vBelow - at));
-  }
+  varying float vAcross, vHalf, vShown;
   void main() {
-    vec3 foam = vec3(0.98, 0.965, 0.933);
-    float ink = max(line(0.8) * 0.5, line(height * 0.05) * 0.22);
-    gl_FragColor = vec4(mix(color, foam, ink), 1.0);
+    float shown = vShown * clamp(vHalf + 0.5 - abs(vAcross), 0.0, 1.0);
+    gl_FragColor = vec4(color * shown, shown);
   }
 `;
 
-const raysFragment = /* glsl */ `
-  uniform float opacity, aspect;
-  varying vec2 vUv;
-  float beam(float x, float at, float width) {
-    return smoothstep(width, 0.0, abs(x - at));
-  }
+const glintVertex = /* glsl */ `
+  ${bendGlsl}
+  attribute vec4 patchBox; // x, y, length, thickness
+  attribute float light;
+  varying float vShown, vSide;
   void main() {
-    float x = vUv.x + (vUv.y - 1.0) * -0.35 / aspect;
-    float light = max(beam(x, 0.42, 0.07), max(beam(x, 0.62, 0.045) * 0.8, beam(x, 0.78, 0.09) * 0.9));
-    float fade = vUv.y * vUv.y * smoothstep(1.0, 0.9, vUv.y);
-    gl_FragColor = vec4(0.957, 0.937, 0.902, 1.0) * light * fade * opacity;
+    vSide = position.y;
+    float shimmer = sin(turn * (0.8 + 0.9 * fract(light * 37.0)) + patchBox.x * 60.0);
+    float u = patchBox.x + (position.x - 0.5) * patchBox.z * (1.0 + 0.25 * shimmer);
+    float half_ = 0.5 * patchBox.w * sin(3.141593 * position.x) * (1.0 + 0.3 * shimmer);
+    float y = patchBox.y + amp * bend(u, patchBox.y) + position.y * half_;
+    vShown = light * (0.75 + 0.25 * shimmer);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(u - 0.5, 0.5 - y, 0.0, 1.0);
+  }
+`;
+
+const glintFragment = /* glsl */ `
+  uniform vec3 color;
+  varying float vShown, vSide;
+  void main() {
+    gl_FragColor = vec4(color, 1.0) * vShown * smoothstep(1.0, 0.3, abs(vSide));
+  }
+`;
+
+const decimal = (value: number) => value.toFixed(5);
+
+/** The same fan of light as the cone gradient of the still version. */
+const raysFragment = ({ beams, fade }: Rays) => /* glsl */ `
+  uniform vec3 color;
+  uniform vec2 size, source;
+  uniform float time;
+  varying vec2 vUv;
+  void main() {
+    vec2 place = vec2(vUv.x, 1.0 - vUv.y);
+    vec2 from = (place - source) * size;
+    float angle = degrees(atan(from.x, from.y));
+    float light = 0.0;
+    ${beams.map(({ angle, spread, light }, i) => `
+    light += ${decimal(light)} * (0.8 + 0.2 * sin(time * ${decimal(0.21 + 0.05 * (i % 4))} + ${decimal(i * 2.4)}))
+      * smoothstep(1.0, 0.0, abs(angle - ${decimal(angle)} - 1.4 * sin(time * ${decimal(0.09 + 0.02 * (i % 3))} + ${decimal(i * 1.9)})) / ${decimal(spread)});`).join('')}
+    float left = ${decimal(fade[0][1])};
+    ${fade.slice(1).map(([at, light], i) => `
+    left = mix(left, ${decimal(light)}, clamp((place.y - ${decimal(fade[i][0])}) / ${decimal(at - fade[i][0])}, 0.0, 1.0));`).join('')}
+    gl_FragColor = vec4(color, 1.0) * light * left;
   }
 `;
 
@@ -115,6 +201,7 @@ const blending = { transparent: true, premultipliedAlpha: true, depthTest: false
 /** Puts the plane where its element is on screen; `false` when that is out of sight. */
 function place(mesh: Mesh, box: Box, view: { width: number; height: number }) {
   const top = box.y - getDepth().scrollY;
+  if (box.width === 0) return (mesh.visible = false);
   mesh.scale.set(box.width, box.height, 1);
   mesh.position.x = box.x + box.width / 2 - view.width / 2;
   mesh.position.y = view.height / 2 - top - box.height / 2;
@@ -124,8 +211,18 @@ function place(mesh: Mesh, box: Box, view: { width: number; height: number }) {
   return mesh.visible;
 }
 
+const toCanvas = (width: number, height: number, source: CanvasImageSource) => {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(width);
+  canvas.height = Math.round(height);
+  canvas.getContext('2d')?.drawImage(source, 0, 0, canvas.width, canvas.height);
+  const texture = new CanvasTexture(canvas);
+  texture.premultiplyAlpha = true;
+  return texture;
+};
+
 /** Copies the `<img>` the page already loaded, whichever size the browser picked. */
-function useTexture({ name, width, height, small }: SpriteLayer) {
+function useImage({ name, width, height, small }: SpriteLayer) {
   const [texture, setTexture] = useState<CanvasTexture | null>(null);
 
   useEffect(() => {
@@ -136,17 +233,12 @@ function useTexture({ name, width, height, small }: SpriteLayer) {
       if (img.naturalWidth === 0) return;
       // naturalWidth is no use here: with `srcset` it is scaled by the pixel density.
       const w = img.currentSrc.includes('-sm.') ? small : width;
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = Math.round((w * height) / width);
-      canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height);
       made?.dispose();
-      made = new CanvasTexture(canvas);
-      made.premultiplyAlpha = true;
+      made = toCanvas(w, (w * height) / width, img);
       setTexture(made);
     };
     if (img.complete) copy();
-    // Lazy images load later, and a larger window may swap in the larger file.
+    // It may still be on its way, and a larger window may swap in the larger file.
     img.addEventListener('load', copy);
     return () => {
       img.removeEventListener('load', copy);
@@ -157,27 +249,71 @@ function useTexture({ name, width, height, small }: SpriteLayer) {
   return texture;
 }
 
-function Sprite({ layer, box, time }: { layer: SpriteLayer; box: Box; time: Time }) {
+/** Draws the SVG of a creature at the exact size it has on the screen, so it stays sharp. */
+function useDrawing(name: string, width: number, height: number) {
+  const [texture, setTexture] = useState<CanvasTexture | null>(null);
+  const dpr = useThree((state) => state.viewport.dpr);
+
+  useEffect(() => {
+    const svg = findLayer(name);
+    if (!svg || width === 0) return;
+    const copy = svg.cloneNode(true) as SVGElement;
+    copy.removeAttribute('style');
+    copy.setAttribute('width', `${width * dpr}`);
+    copy.setAttribute('height', `${height * dpr}`);
+    let made: CanvasTexture | undefined;
+    let gone = false;
+    const img = new Image();
+    const show = (source: CanvasImageSource) => {
+      if (gone) return;
+      made = toCanvas(width * dpr, height * dpr, source);
+      setTexture(made);
+    };
+    img.onload = () => show(img);
+    img.onerror = () => show(document.createElement('canvas'));
+    img.src = `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+    return () => {
+      gone = true;
+      made?.dispose();
+    };
+  }, [name, width, height, dpr]);
+
+  return texture;
+}
+
+interface PictureProps {
+  layer: Moving & { name: string; wiggle?: Wiggle };
+  z: number;
+  texture: CanvasTexture | null;
+  /** Where it is, at a time in seconds and an angle in radians. */
+  whereabouts: (seconds: number) => { box: Box; angle: number };
+  time: Time;
+}
+
+/** A painted sprite or a drawn creature, and the way it moves. */
+function Picture({ layer, z, texture, whereabouts, time }: PictureProps) {
   const mesh = useRef<Mesh>(null);
-  const texture = useTexture(layer);
-  const uniforms = useMemo(() => ({ map: { value: texture }, opacity: { value: 1 } }), [texture]);
+  const uniforms = useMemo(() => {
+    const { amp = 0, cycles = 0, along = 'x', still = 0 } = layer.wiggle ?? {};
+    return {
+      map: { value: texture },
+      opacity: { value: 1 },
+      wiggle: { value: [amp, cycles, 0, along === 'x' ? 1 : 0] },
+      still: { value: still },
+    };
+  }, [texture, layer]);
 
   useFrame(({ size }) => {
-    if (!mesh.current || !place(mesh.current, box, size)) return;
-    const { position, rotation, scale, material } = mesh.current;
-    const { motion, period, reach, turn, root } = layer;
+    if (!mesh.current) return;
     const t = time.current;
+    const { box, angle: heading } = whereabouts(t);
+    if (!place(mesh.current, box, size)) return;
+    const { position, rotation, material } = mesh.current;
+    const { motion, period, reach, turn, root, wiggle } = layer;
     const swung = motion ? swing(t, period) : 0;
-    let shown = box.opacity;
     if (motion === 'drift') position.x += swung * reach * box.width;
     if (motion === 'bob') position.y += swung * reach * box.height;
-    if (motion === 'pulse') {
-      position.y += swung * reach * box.height;
-      const swell = swing(t, period / 2);
-      scale.x *= 1 + 0.03 * swell;
-      scale.y *= 1 - 0.02 * swell;
-      shown = MathUtils.clamp(shown * (1 + 0.2 * swell), ...PULSE_OPACITY);
-    }
+    rotation.z = heading;
     if (turn > 0) {
       const angle = (turn * Math.PI / 180) * swing(t, motion === 'bob' ? period * 1.7 : period);
       // From the root to the middle, before and after the turn.
@@ -185,18 +321,21 @@ function Sprite({ layer, box, time }: { layer: SpriteLayer; box: Box; time: Time
       const dy = (root[1] - 0.5) * box.height;
       position.x += dx * Math.cos(angle) - dy * Math.sin(angle) - dx;
       position.y += dx * Math.sin(angle) + dy * Math.cos(angle) - dy;
-      rotation.z = angle;
+      rotation.z += angle;
     }
-    (material as ShaderMaterial).uniforms.opacity.value = shown;
+    const { uniforms: live } = material as ShaderMaterial;
+    live.opacity.value = box.opacity;
+    if (wiggle) live.wiggle.value[2] = (2 * Math.PI * t) / wiggle.period;
   });
 
   if (!texture) return null;
+  const parts = layer.wiggle ? 20 : 1;
   return (
-    <mesh ref={mesh} position-z={layer.z} renderOrder={layer.z}>
-      <planeGeometry />
+    <mesh ref={mesh} name={layer.name} position-z={0} renderOrder={z}>
+      <planeGeometry args={[1, 1, parts, parts]} />
       <shaderMaterial
         key={texture.uuid}
-        vertexShader={flatVertex}
+        vertexShader={spriteVertex}
         fragmentShader={spriteFragment}
         uniforms={uniforms}
         {...blending}
@@ -205,55 +344,197 @@ function Sprite({ layer, box, time }: { layer: SpriteLayer; box: Box; time: Time
   );
 }
 
-function Wave({ layer, box, time }: { layer: WaveLayer; box: Box; time: Time }) {
-  const mesh = useRef<Mesh>(null);
-  const uniforms = useMemo(() => {
-    const { r, g, b } = new Color().setStyle(layer.color, '');
+function Sprite({ layer, box, time }: { layer: SpriteLayer; box: Box; time: Time }) {
+  const texture = useImage(layer);
+  return <Picture layer={layer} z={layer.z} texture={texture} whereabouts={() => ({ box, angle: 0 })} time={time} />;
+}
+
+function Animal({ creature, z, box, time }: { creature: Creature; z: number; box: Box; time: Time }) {
+  const texture = useDrawing(creature.name, box.width, box.height);
+  return <Picture layer={creature} z={z} texture={texture} whereabouts={() => ({ box, angle: 0 })} time={time} />;
+}
+
+/** Follows its line from beyond one side of the page to beyond the other. */
+function Follower({ rider, band, river, z, box, time }: {
+  rider: Rider; band: Band; river: Box; z: number; box: Box; time: Time;
+}) {
+  const texture = useDrawing(rider.name, box.width, box.height);
+  const whereabouts = (seconds: number) => {
+    const gone = (rider.start + 0.1 + seconds / rider.crossing) / 1.2;
+    const u = (gone - Math.floor(gone)) * 1.2 - 0.1;
+    const turn = turnAt(band, seconds, getDepth().metres);
+    const y = (at: number) => river.y + lineAt(band, at, rider.level, turn) * river.height;
+    const slope = (y(u + 0.02) - y(u - 0.02)) / (0.04 * river.width);
     return {
-      color: { value: [r, g, b] },
-      amp: { value: layer.amp / (1 - layer.top) },
-      cycles: { value: layer.cycles },
-      phase: { value: layer.phase },
-      shift: { value: 0 },
-      height: { value: 1 },
+      box: { ...box, x: river.x + u * river.width - box.width / 2, y: y(u) - box.height / 2 },
+      angle: -Math.atan(slope),
     };
-  }, [layer]);
+  };
+  return <Picture layer={rider} z={z} texture={texture} whereabouts={whereabouts} time={time} />;
+}
+
+const rgb = (color: string) => new Color().setStyle(color, '').toArray();
+
+const COLUMNS = 128;
+
+interface Strip {
+  /** The two edges of the strip. */
+  sides: readonly [number, number];
+  columns?: number;
+  /** The same numbers for every point of the strip. */
+  values: Record<string, number[]>;
+}
+
+/** Long strips of triangles, all in one mesh. The shaders put them in their places. */
+function useStrips(make: () => Strip[]) {
+  const [geometry] = useState(() => {
+    const position: number[] = [];
+    const index: number[] = [];
+    const extra: Record<string, { size: number; data: number[] }> = {};
+    for (const { sides, columns = COLUMNS, values } of make()) {
+      const first = position.length / 3;
+      for (let i = 0; i <= columns; i++) {
+        for (const side of sides) {
+          position.push(i / columns, side, 0);
+          for (const [name, value] of Object.entries(values)) {
+            (extra[name] ??= { size: value.length, data: [] }).data.push(...value);
+          }
+        }
+        const at = first + i * 2;
+        if (i < columns) index.push(at, at + 1, at + 2, at + 2, at + 1, at + 3);
+      }
+    }
+    const made = new BufferGeometry();
+    made.setAttribute('position', new Float32BufferAttribute(position, 3));
+    for (const [name, { size, data }] of Object.entries(extra)) {
+      made.setAttribute(name, new Float32BufferAttribute(data, size));
+    }
+    made.setIndex(index);
+    return made;
+  });
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return geometry;
+}
+
+function flowUniforms({ cycles, phase, amp, bunch }: Pick<Band, 'cycles' | 'phase' | 'amp' | 'bunch'>) {
+  return {
+    cycles: { value: cycles }, phase: { value: phase }, amp: { value: amp }, bunch: { value: bunch },
+    turn: { value: 0 }, size: { value: [1, 1] },
+  };
+}
+
+/** The shades of a band, and the ink lines over them. */
+function Stream({ band, z, box, time }: { band: Band; z: number; box: Box; time: Time }) {
+  const shades = useRef<Mesh>(null);
+  const lines = useRef<Mesh>(null);
+  const shapes = useStrips(() => band.fills.map(({ at, color, low = color, opacity = 1 }) => ({
+    sides: [0, 1],
+    values: { level: [at], top: [...rgb(color), opacity], low: [...rgb(low), opacity] },
+  })));
+  const strokes = useStrips(() => inkLevels(band.ink).map(({ v, middle, side }) => ({
+    sides: [-1, 1],
+    values: { level: [v], strength: [middle, side] },
+  })));
+  // One set of numbers for both meshes.
+  const uniforms = useMemo(() => ({
+    ...flowUniforms(band),
+    color: { value: rgb(band.ink.color) },
+    width: { value: band.ink.width },
+  }), [band]);
 
   useFrame(({ size }) => {
-    if (!mesh.current || !place(mesh.current, box, size)) return;
-    const { uniforms: live } = mesh.current.material as ShaderMaterial;
-    live.shift.value = 0.6 * swing(time.current, layer.period);
-    live.height.value = box.height;
+    if (!shades.current || !lines.current) return;
+    lines.current.visible = place(shades.current, box, size);
+    if (!lines.current.visible) return;
+    place(lines.current, box, size);
+    for (const { material } of [shades.current, lines.current]) {
+      const { uniforms: live } = material as ShaderMaterial;
+      live.turn.value = turnAt(band, time.current, getDepth().metres);
+      live.size.value = [box.width, box.height];
+    }
   });
 
   return (
-    <mesh ref={mesh} position-z={layer.z} renderOrder={layer.z}>
-      <planeGeometry args={[1, 1, 96, 1]} />
-      <shaderMaterial vertexShader={waveVertex} fragmentShader={waveFragment} uniforms={uniforms} {...blending} />
-    </mesh>
+    <>
+      <mesh ref={shades} geometry={shapes} renderOrder={z} frustumCulled={false}>
+        <shaderMaterial vertexShader={fillVertex} fragmentShader={fillFragment} uniforms={uniforms} side={DoubleSide} {...blending} />
+      </mesh>
+      <mesh ref={lines} geometry={strokes} renderOrder={z + 0.1} frustumCulled={false}>
+        <shaderMaterial vertexShader={inkVertex} fragmentShader={inkFragment} uniforms={uniforms} side={DoubleSide} {...blending} />
+      </mesh>
+    </>
   );
 }
 
-/** Light from the surface: strongest just below it, gone by -40m. */
-function Rays({ box, time }: { box: Box; time: Time }) {
+/** Light through the surface. */
+function Sun({ rays, z, box, time }: { rays: Rays; z: number; box: Box; time: Time }) {
   const mesh = useRef<Mesh>(null);
-  const uniforms = useMemo<Record<string, IUniform<number>>>(() => ({ opacity: { value: 0 }, aspect: { value: 1 } }), []);
+  const fragment = useMemo(() => raysFragment(rays), [rays]);
+  const uniforms = useMemo<Record<string, IUniform>>(() => ({
+    color: { value: rgb(rays.color) }, source: { value: rays.source }, size: { value: [1, 1] }, time: { value: 0 },
+  }), [rays]);
 
   useFrame(({ size }) => {
     if (!mesh.current || !place(mesh.current, box, size)) return;
     const { uniforms: live } = mesh.current.material as ShaderMaterial;
-    const reach = Math.max(0, 1 + getDepth().metres / 60);
-    live.opacity.value = (0.075 + 0.025 * swing(time.current, 17)) * reach;
-    live.aspect.value = box.width / box.height;
+    live.time.value = time.current;
+    live.size.value = [box.width, box.height];
   });
 
   return (
-    <mesh ref={mesh} position-z={RAYS_Z} renderOrder={RAYS_Z}>
+    <mesh ref={mesh} renderOrder={z}>
       <planeGeometry />
-      <shaderMaterial vertexShader={flatVertex} fragmentShader={raysFragment} uniforms={uniforms} {...blending} />
+      <shaderMaterial vertexShader={flatVertex} fragmentShader={fragment} uniforms={uniforms} {...blending} />
     </mesh>
   );
 }
+
+/** The bright patches just under the surface. */
+function Sparkle({ glints, z, box, time }: { glints: Glints; z: number; box: Box; time: Time }) {
+  const mesh = useRef<Mesh>(null);
+  const geometry = useStrips(() => placeGlints(glints).map(({ x, y, length, thickness, light }) => ({
+    sides: [-1, 1],
+    columns: 20,
+    values: { patchBox: [x, y, length, thickness], light: [light] },
+  })));
+  const uniforms = useMemo(() => ({ ...flowUniforms(glints.flow), color: { value: rgb(glints.color) } }), [glints]);
+
+  useFrame(({ size }) => {
+    if (!mesh.current || !place(mesh.current, box, size)) return;
+    (mesh.current.material as ShaderMaterial).uniforms.turn.value = turnAt(glints.flow, time.current);
+  });
+
+  return (
+    <mesh ref={mesh} geometry={geometry} renderOrder={z} frustumCulled={false}>
+      <shaderMaterial vertexShader={glintVertex} fragmentShader={glintFragment} uniforms={uniforms} side={DoubleSide} {...blending} />
+    </mesh>
+  );
+}
+
+/** The scenes come after the surface. Within one, later parts cover earlier ones, as in the HTML. */
+const FIRST_SCENE = 20;
+const SCENE_STEP = 5;
+
+function Water({ index, boxes, time }: { index: number; boxes: Record<string, Box>; time: Time }) {
+  const { curtain, riders = [], body, rays, glints, creatures = [] } = scenes[index];
+  const z = FIRST_SCENE + index * SCENE_STEP;
+  return (
+    <>
+      {curtain && boxes[curtain.name] && <Stream band={curtain} z={z} box={boxes[curtain.name]} time={time} />}
+      {curtain && riders.map((rider) => boxes[rider.name] && (
+        <Follower key={rider.name} rider={rider} band={curtain} river={boxes[curtain.name]} z={z + 1} box={boxes[rider.name]} time={time} />
+      ))}
+      {rays && boxes.rays && <Sun rays={rays} z={z + 1.5} box={boxes.rays} time={time} />}
+      {body && boxes[body.name] && <Stream band={body} z={z + 2} box={boxes[body.name]} time={time} />}
+      {glints && boxes.glints && <Sparkle glints={glints} z={z + 3} box={boxes.glints} time={time} />}
+      {creatures.map((creature, i) => boxes[creature.name] && (
+        <Animal key={creature.name} creature={creature} z={z + 4 + i / 100} box={boxes[creature.name]} time={time} />
+      ))}
+    </>
+  );
+}
+
+const animals = scenes.flatMap(({ riders = [], creatures = [] }) => [...riders, ...creatures]);
 
 function measure() {
   const found: Record<string, Box> = {};
@@ -317,15 +598,15 @@ function Layers({ onLive, onFail }: SceneProps) {
     sample.current = { time: 0, frames: 0 };
   }, -1);
 
-  // Swaps the sprites for the canvas once everything in the hero has been drawn.
+  // Swaps the sprites for the canvas once every picture on the page has been drawn.
   useFrame(({ scene }) => {
     if (live.current) return;
-    const drawn = new Set(scene.children.map(({ renderOrder }) => renderOrder));
-    const waiting = sprites.some(({ name, hero, z }) => {
-      const img = hero && findLayer(name) as HTMLImageElement | null;
-      return img && !(img.complete && img.naturalWidth === 0) && !drawn.has(z);
+    const drawn = new Set(scene.children.map(({ name }) => name));
+    const waiting = sprites.some(({ name }) => {
+      const img = findLayer(name) as HTMLImageElement | null;
+      return img && !(img.complete && img.naturalWidth === 0) && !drawn.has(name);
     });
-    if (waiting) return;
+    if (waiting || animals.some(({ name }) => boxes[name]?.width > 0 && !drawn.has(name))) return;
     live.current = true;
     requestAnimationFrame(() => onLive(true));
   });
@@ -333,9 +614,9 @@ function Layers({ onLive, onFail }: SceneProps) {
   return (
     <>
       {waves.map((layer) => boxes[layer.name] && (
-        <Wave key={layer.name} layer={layer} box={boxes[layer.name]} time={time} />
+        <Stream key={layer.name} band={layer} z={layer.z} box={boxes[layer.name]} time={time} />
       ))}
-      {boxes.rays && <Rays box={boxes.rays} time={time} />}
+      {scenes.map(({ id }, index) => <Water key={id} index={index} boxes={boxes} time={time} />)}
       {sprites.map((layer) => boxes[layer.name] && (
         <Sprite key={layer.name} layer={layer} box={boxes[layer.name]} time={time} />
       ))}
@@ -359,6 +640,8 @@ export default function Scene({ onLive, onFail }: SceneProps) {
       .configure({
         orthographic: true,
         flat: true,
+        // The shapes have soft edges of their own.
+        gl: { antialias: false },
         dpr: Math.min(window.devicePixelRatio || 1, MAX_DPR),
         camera: { position: [0, 0, 100], near: 1, far: 200, zoom: 1 },
         size: { width: document.documentElement.clientWidth, height: window.innerHeight, top: 0, left: 0 },

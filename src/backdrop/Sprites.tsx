@@ -1,15 +1,31 @@
 import type { CSSProperties } from 'react';
-import { crestDrop, frontWave, sprites, waves, type SpriteLayer, type WaveLayer } from './layers';
+import { CreatureDrawing } from './creatures';
+import { sprites, type Moving, type SpriteLayer } from './layers';
+import {
+  frontWave, inkLevels, placeGlints, sceneOf, waves, type Band, type Creature, type Glints as Patches,
+  type Rays as Light, type Rider,
+} from './scenes';
+import { UNITS, lineAt, linePath } from './streams';
 
 /*
  * The backdrop as plain HTML. It is in the prerendered page, so it needs no
  * JavaScript; the R3F scene measures these elements and draws in their place.
  */
 
-function Sprite({ name, width, height, small, sizes, hero, motion, period, reach, turn, root }: SpriteLayer) {
+const motionStyle = ({ period, reach, turn, root }: Moving) => ({
+  '--period': `${period.toFixed(2)}s`,
+  '--reach': `${reach * 100}%`,
+  '--turn': `${turn}deg`,
+  transformOrigin: `${root[0] * 100}% ${root[1] * 100}%`,
+}) as CSSProperties;
+
+const spriteClass = (motion?: string) => (motion ? `sprite sprite--${motion}` : 'sprite');
+
+function Sprite(layer: SpriteLayer) {
+  const { name, width, height, small, sizes, motion } = layer;
   return (
     <img
-      className={motion ? `sprite sprite--${motion}` : 'sprite'}
+      className={spriteClass(motion)}
       data-layer={name}
       src={`./assets/${name}-sm.webp`}
       srcSet={`./assets/${name}-sm.webp ${small}w, ./assets/${name}.webp ${width}w`}
@@ -19,38 +35,82 @@ function Sprite({ name, width, height, small, sizes, hero, motion, period, reach
       alt=""
       decoding="async"
       fetchPriority="low"
-      loading={hero ? undefined : 'lazy'}
-      style={{
-        '--period': `${period.toFixed(2)}s`,
-        '--reach': `${reach * 100}%`,
-        '--turn': `${turn}deg`,
-        transformOrigin: `${root[0] * 100}% ${root[1] * 100}%`,
-      } as CSSProperties}
+      style={motionStyle(layer)}
     />
   );
 }
 
-const STEPS = 72;
+/** Lines that are fainter in the middle of the page than at its sides. */
+const share = (middle: number, side: number) => Math.round((middle / side) * 5) * 20;
 
-function Wave({ layer, front }: { layer: WaveLayer; front?: boolean }) {
-  const { name, color, top, period } = layer;
-  // The drawing is 1000 units wide and as many high as the wave is deep.
-  const crest = Array.from({ length: STEPS + 1 }, (_, i) => {
-    const u = i / STEPS;
-    return `${(u * 1000).toFixed(1)} ${((crestDrop(layer, u) / (1 - top)) * 1000).toFixed(1)}`;
-  }).join(' L');
+/** Shades and ink lines. It fills its box, whatever the shape of that. */
+function BandDrawing({ band, className, style, front }: {
+  band: Band;
+  className: string;
+  style?: CSSProperties;
+  front?: boolean;
+}) {
+  const { name, fills, ink } = band;
+  const lines = inkLevels(ink);
+  const shares = [...new Set(lines.map(({ middle, side }) => share(middle, side)))].filter((value) => value < 100);
   return (
     <svg
-      className={front ? 'wave wave--front' : 'wave'}
+      className={className}
       data-layer={front ? undefined : name}
-      viewBox="0 0 1000 1000"
+      viewBox={`0 0 ${UNITS} ${UNITS}`}
       preserveAspectRatio="none"
-      style={{ top: `${top * 100}%`, height: `${(1 - top) * 100}%`, '--period': `${period}s` } as CSSProperties}
+      style={style}
     >
-      <path fill={color} d={`M${crest} V1000 H0Z`} />
-      <path className="wave__line" d={`M${crest}`} />
-      <path className="wave__line wave__line--lower" d={`M${crest}`} />
+      <defs>
+        {fills.map(({ color, low }, i) => low && (
+          <linearGradient key={i} id={`${name}-${i}`} x1="0" y1="0" x2="0" y2="1">
+            <stop stopColor={color} />
+            <stop offset="1" stopColor={low} />
+          </linearGradient>
+        ))}
+        {shares.map((value) => (
+          <linearGradient key={value} id={`${name}-ink-${value}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={UNITS} y2="0">
+            <stop stopColor={ink.color} />
+            <stop offset="0.12" stopColor={ink.color} stopOpacity={value / 100} />
+            <stop offset="0.88" stopColor={ink.color} stopOpacity={value / 100} />
+            <stop offset="1" stopColor={ink.color} />
+          </linearGradient>
+        ))}
+      </defs>
+      {fills.map(({ at, color, low, opacity }, i) => (
+        <path
+          key={i}
+          fill={low ? `url(#${name}-${i})` : color}
+          fillOpacity={opacity}
+          d={`${linePath(band, at)}V${UNITS}H0Z`}
+        />
+      ))}
+      <g className="ink" fill="none" stroke={ink.color} strokeWidth={ink.width}>
+        {lines.map(({ v, middle, side }) => {
+          const value = share(middle, side);
+          return (
+            <path
+              key={v}
+              stroke={value < 100 ? `url(#${name}-ink-${value})` : undefined}
+              strokeOpacity={side.toFixed(2)}
+              d={linePath(band, v)}
+            />
+          );
+        })}
+      </g>
     </svg>
+  );
+}
+
+function Wave({ wave, front }: { wave: (typeof waves)[number] | typeof frontWave; front?: boolean }) {
+  const { top, period } = wave;
+  return (
+    <BandDrawing
+      band={wave}
+      front={front}
+      className={front ? 'wave wave--front' : 'wave'}
+      style={{ top: `${top * 100}%`, height: `${(1 - top) * 100}%`, '--period': `${period}s` } as CSSProperties}
+    />
   );
 }
 
@@ -65,32 +125,122 @@ export function Sky() {
       <div className="sky" aria-hidden="true">
         {named('cloud')}
         <div className="waves">
-          <Wave layer={waves[0]} />
+          <Wave wave={waves[0]} />
           {named('cliff')}
-          <Wave layer={waves[1]} />
+          <Wave wave={waves[1]} />
           {named('tugboat')}
-          <Wave layer={waves[2]} />
-          <Wave layer={waves[3]} />
+          <Wave wave={waves[2]} />
+          <Wave wave={waves[3]} />
         </div>
       </div>
       <div className="waterline" aria-hidden="true">
-        <Wave layer={frontWave} front />
+        <Wave wave={frontWave} front />
       </div>
     </>
   );
 }
 
-/** Goes behind the sections between the hero and the footer. */
-export function Sea() {
+function Animal({ creature, style }: { creature: Creature; style?: CSSProperties }) {
+  const { name, kind, colors, motion } = creature;
   return (
-    <div className="sea" aria-hidden="true">
-      <div className="rays" data-layer="rays" />
-      {named('jellyfish')}
+    <CreatureDrawing
+      kind={kind}
+      id={name}
+      colors={colors}
+      className={`${spriteClass(motion)} creature`}
+      data-layer={name}
+      style={{ ...motionStyle(creature), ...style }}
+    />
+  );
+}
+
+/** At rest, a rider is somewhere along its line. */
+function riderPlace(band: Band, { level, start }: Rider): CSSProperties {
+  return { left: `${start * 100}%`, top: `${lineAt(band, start, level) * 100}%` };
+}
+
+const alpha = (light: number) => Math.round(light * 100) / 100;
+
+/** The fan of light, as a cone around the point it comes from. */
+function RayDrawing({ rays: { color, source, beams, fade } }: { rays: Light }) {
+  // A cone turns clockwise from straight up, so straight down is 180 degrees.
+  const stops = [...beams].reverse().map(({ angle, spread, light }) => {
+    const at = 180 - angle;
+    const lit = `color-mix(in srgb, ${color} ${light * 100}%, transparent)`;
+    return `transparent ${at - spread}deg, ${lit} ${at}deg, transparent ${at + spread}deg`;
+  });
+  const mask = fade.map(([at, light]) => `rgb(0 0 0 / ${light}) ${at * 100}%`).join(', ');
+  return (
+    <div
+      className="rays"
+      data-layer="rays"
+      style={{
+        background: `conic-gradient(at ${source[0] * 100}% ${source[1] * 100}%, ${stops.join(', ')})`,
+        maskImage: `linear-gradient(${mask})`,
+      }}
+    />
+  );
+}
+
+function GlintDrawing({ glints }: { glints: Patches }) {
+  const { color, flow } = glints;
+  const at = (value: number) => Math.round(value * UNITS);
+  return (
+    <svg className="glints" data-layer="glints" viewBox={`0 0 ${UNITS} ${UNITS}`} preserveAspectRatio="none" fill="url(#glint)">
+      <defs>
+        {/* Soft along both edges. */}
+        <linearGradient id="glint" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor={color} stopOpacity="0" />
+          <stop offset="0.35" stopColor={color} />
+          <stop offset="0.65" stopColor={color} />
+          <stop offset="1" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {placeGlints(glints).map(({ x, y, length, thickness, light }) => {
+        const [start, middle, end] = [-0.5, 0, 0.5].map((side) => lineAt(flow, x + side * length, y));
+        // The control point that takes the curve through the middle.
+        const pull = 2 * middle - (start + end) / 2;
+        return (
+          <path
+            key={`${x} ${y}`}
+            fillOpacity={alpha(light)}
+            d={`M${at(x - length / 2)} ${at(start)}Q${at(x)} ${at(pull - thickness)} ${at(x + length / 2)} ${at(end)}Q${at(x)} ${at(pull + thickness)} ${at(x - length / 2)} ${at(start)}`}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+/** Goes inside a section: its water, and what lives in it. */
+export function Water({ scene }: { scene: string }) {
+  const { curtain, riders = [], body, rays, glints, creatures = [] } = sceneOf(scene);
+  return (
+    <div className="water" aria-hidden="true">
+      {curtain && (
+        <div className="curtain">
+          <BandDrawing band={curtain} className="band" />
+          {riders.map((rider) => <Animal key={rider.name} creature={rider} style={riderPlace(curtain, rider)} />)}
+        </div>
+      )}
+      {rays && <RayDrawing rays={rays} />}
+      {body && <BandDrawing band={body} className="band" />}
+      {glints && <GlintDrawing glints={glints} />}
+      {creatures.map((creature) => <Animal key={creature.name} creature={creature} />)}
     </div>
   );
 }
 
-/** Goes inside the footer. */
-export function Floor() {
-  return <div className="floor" aria-hidden="true">{named('kelp')}</div>;
+/**
+ * Swims over the title of its section now and then. This one is above the text,
+ * so it is HTML in every mode, and it is not there at all when nothing moves.
+ */
+export function Passer({ scene }: { scene: string }) {
+  const { passer } = sceneOf(scene);
+  if (!passer) return null;
+  return (
+    <div className={`passer passer--${scene}`} aria-hidden="true">
+      <CreatureDrawing {...passer} id={`passer-${scene}`} className="passer__body" />
+    </div>
+  );
 }
