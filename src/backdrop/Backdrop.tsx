@@ -30,8 +30,8 @@ function afterFirstPaint(done: () => void) {
   return () => cancelAnimationFrame(frame);
 }
 
-/** Sets the sprites in motion, or swaps them for the canvas. */
-export function Backdrop() {
+/** Sets the sprites in motion, or swaps them for the canvas. `spec` shows it all as lines. */
+export function Backdrop({ spec }: { spec: boolean }) {
   const mode = useMode();
   const [painted, setPainted] = useState(false);
   const [live, setLive] = useState(false);
@@ -46,6 +46,10 @@ export function Backdrop() {
       delete dataset.backdrop;
     };
   }, [mode, live]);
+
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-spec', spec);
+  }, [spec]);
 
   if (mode !== 'r3f' || !painted) return null;
   return (
