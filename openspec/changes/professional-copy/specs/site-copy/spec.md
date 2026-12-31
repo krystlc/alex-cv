@@ -9,15 +9,18 @@ CV facts, the quotations and the layout when that text changes.
 
 ### Requirement: Professional wording
 All text that the site gives to a visitor or a machine SHALL be direct and professional. It MUST NOT use
-sea, voyage or craft metaphors. The illustrations carry the theme.
+sea, voyage or craft metaphors, except in the depth labels, which are a part of the illustration.
 
 #### Scenario: Retired phrases are gone
 - **WHEN** a person searches the built page, its scripts, `llms.txt` and `resume.md` for the retired phrases, ignoring case
 - **THEN** the search finds none of them
 
-#### Scenario: Depth labels are plain readings
+### Requirement: Depth labels stay
+The site SHALL keep the depth labels as a part of the illustrated theme.
+
+#### Scenario: Labels at the three depths
 - **WHEN** a person reads the depth labels in the hero, Experience and Contact
-- **THEN** they are `DEPTH 0m`, `DEPTH -40m` and `DEPTH -100m`
+- **THEN** they are `0m / SURFACE`, `-40m / BELOW THE LINE` and `-100m / OCEAN FLOOR`
 
 ### Requirement: Descriptive section headings
 Each section heading SHALL name the content of its section.

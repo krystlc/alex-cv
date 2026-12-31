@@ -8,7 +8,7 @@ that the developer is experienced and uses correct engineering terms.
 
 ## What Changes
 
-- Replace the sea and craft metaphors in headings, depth labels, the About text and the contact text.
+- Replace the sea and craft metaphors in headings, the About text and the contact text.
 - Use standard engineering terms for skills: `NestJS`, `MCP`, `WCAG Accessibility`, `Web Animation`,
   `Agent Orchestration`.
 - Write the job and system results as short, direct statements. No fact changes.
@@ -18,7 +18,7 @@ that the developer is experienced and uses correct engineering terms.
 - Add tests that keep the retired phrases out and the approved headings in.
 
 These items do not change: section order, layout, links, section ids, the page title, the meta and share
-descriptions, the keywords, the three quotations, SPEC MODE labels, scenes, canvas and images.
+descriptions, the keywords, the three quotations, the depth labels, SPEC MODE labels, scenes, canvas and images.
 
 ## Capabilities
 
@@ -33,8 +33,7 @@ None. The project has no main specs yet.
 
 ## Impact
 
-- Text: `src/content/cv.ts`, `src/ui/DepthRail.tsx`, `src/ui/Experience.tsx`, `src/ui/Footer.tsx`,
-  `src/ui/Systems.tsx`, `src/prerender.ts`, `index.html`.
+- Text: `src/content/cv.ts`, `src/ui/Systems.tsx`, `src/prerender.ts`, `index.html`.
 - One code comment: `src/index.css`.
 - Tests: `tests/page.test.ts`. Documentation: `SPEC.md`.
 - Generated from the same text, with no code change: JSON-LD, `llms.txt`, `resume.md` and the SPEC MODE JSON.

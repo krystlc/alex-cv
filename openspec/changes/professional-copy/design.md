@@ -21,8 +21,8 @@
 1. **The table is the contract.** The implementer copies each new text exactly. The site text uses the
    typographic apostrophe (`’`). Alternative: wording guidelines only. Rejected, because the owner approves words.
 2. **The hero does not change.** The share image shows the same lines, and they are already professional.
-3. **Depth labels become readings.** `DEPTH -40m` agrees with the `Depth` reading in SPEC MODE. The rail
-   and the numbers stay. Alternative: keep `BELOW THE LINE` as a part of the picture. Rejected, because it is text.
+3. **Depth labels do not change.** `0m / SURFACE`, `-40m / BELOW THE LINE` and `-100m / OCEAN FLOOR` are a part
+   of the picture. Alternative: plain readings such as `DEPTH -40m`. Rejected by the owner.
 4. **SPEC MODE labels stay.** BAD-52 owns them. The JSON there changes automatically with the content.
 5. **Fact fields stay.** Only prose, headings and skill names change. The skill count and groups stay.
 6. **The new paragraphs contain only present facts.** The process in the third paragraph comes from the
@@ -30,7 +30,8 @@
 
 ## Text table
 
-`cv` is `src/content/cv.ts`.
+`cv` is `src/content/cv.ts`. The table has 30 texts. The IDs T27 to T29 are not used: they were the depth
+labels, which stay.
 
 | ID | Location | Present text | New text | Reason |
 |---|---|---|---|---|
@@ -60,9 +61,6 @@
 | T24 | cv `testimonial.title` | Notes on the breeze | Recommendation | Agrees with `llms.txt` |
 | T25 | cv `contact.title` | Let’s build something durable. | Get in touch | Direct |
 | T26 | cv `contact.intro` | Open to Q1 senior frontend & design-system roles, or a friendly chat over coastal tea. | Open to senior frontend and design-system roles for Q1 2027, or a technical conversation. | Removes the joke; gives the year |
-| T27 | `src/ui/DepthRail.tsx` | 0m / SURFACE | DEPTH 0m | A reading, not a scene name |
-| T28 | `src/ui/Experience.tsx` | -40m / BELOW THE LINE | DEPTH -40m | As T27 |
-| T29 | `src/ui/Footer.tsx` | -100m / OCEAN FLOOR | DEPTH -100m | As T27 |
 | T30 | `src/ui/Systems.tsx`, column head | System Name | System | Shorter |
 | T31 | `src/ui/Systems.tsx`, column head and `dt` (2 places) | Stack / Contract | Stack | The cell contains only the stack |
 | T32 | `src/prerender.ts` (`llms.txt`) | In the open: | Source: | Direct |
@@ -96,7 +94,8 @@ Replace the full comment, from `<!--/*` to `*/-->`, with this text. Keep the pre
 | Hero | Available for Q1 2027; Alex Valle; Deterministic harnesses for non-deterministic systems.; React, Vue, R3F, and spec-driven AI agents | The share image shows it |
 | Hero buttons | Explore Systems; Copy llms.txt → | Clear |
 | Navigation | AV; About; Experience; Systems; Contact; Menu; `Sections`; `AV, back to top` | Clear |
-| Rail, for screen readers | , continue to About | The link name becomes `DEPTH 0m, continue to About` |
+| Depth labels | 0m / SURFACE; -40m / BELOW THE LINE; -100m / OCEAN FLOOR | The owner keeps them as a part of the picture |
+| Rail, for screen readers | , continue to About | Clear |
 | About facts | AI Agents / Subagents & MCP; Full-Stack | Clear |
 | Systems | System names, employers, roles, stacks; Role / Outcome; Inspect Spec; the full workflow entry | Facts, or clear |
 | Skills | The other 17 names and the four groups | Correct names |
@@ -113,9 +112,8 @@ form or custom 404 page.
 
 ## SPEC.md edits
 
-- Section 3, depth table: `DEPTH 0m`, `DEPTH -40m`, `DEPTH -100m`; "Selected systems grid"; for About,
+- Section 3, depth table: the depth labels stay; "Selected systems grid"; for About,
   "Three paragraphs and three facts".
-- Section 3, Hero: the rail text is `DEPTH 0m ↓`.
 - Section 3, "Ship Manifests": the new name is "Selected systems". The columns are `System`, `Stack`,
   `Role / Outcome` and `Inspect Spec →`. Copy T14 to T17 into the table.
 - Section 3, Footer: the heading is "Get in touch".
@@ -131,8 +129,8 @@ need `import { readFile } from 'node:fs/promises'`.
 // Site copy: the pictures carry the theme, the words do not.
 const RETIRED = [
   'web worlds', 'unmistakably human', 'rock-solid', 'playful', 'Frontend Craft', 'Voyages', 'Ship Manifests',
-  'Tools of the tide', 'Notes on the breeze', 'coastal tea', 'something durable', 'spearheaded', 'BELOW THE LINE',
-  'OCEAN FLOOR', '/ SURFACE', 'Stack / Contract', 'OH, HELLO THERE', 'DoD-grade', 'Web3',
+  'Tools of the tide', 'Notes on the breeze', 'coastal tea', 'something durable', 'spearheaded',
+  'Stack / Contract', 'OH, HELLO THERE', 'DoD-grade', 'Web3',
 ]
 
 test('no retired phrase is left on the page, in the text files, in the structured data or in the page source', async () => {
@@ -167,8 +165,8 @@ and `pnpm build`.
 | ID | Requirement | Command or step | Pass |
 |---|---|---|---|
 | C1 | All | `pnpm typecheck && pnpm lint && pnpm test && pnpm build` | Exit code 0; 16 tests pass |
-| C2 | Professional wording; Source comment | `grep -rniE "web worlds\|unmistakably human\|rock-solid\|playful\|frontend craft\|voyages\|ship manifests\|tools of the tide\|notes on the breeze\|coastal tea\|something durable\|spearheaded\|below the line\|ocean floor\|/ surface\|stack / contract\|hello there\|dod-grade\|web3" dist/index.html dist/llms.txt dist/resume.md dist/assets/index-*.js src/content src/ui index.html` | No output |
-| C3 | Professional wording | `grep -oE "DEPTH -?[0-9]+m" dist/index.html` | `DEPTH 0m`, `DEPTH -40m`, `DEPTH -100m` |
+| C2 | Professional wording; Source comment | `grep -rniE "web worlds\|unmistakably human\|rock-solid\|playful\|frontend craft\|voyages\|ship manifests\|tools of the tide\|notes on the breeze\|coastal tea\|something durable\|spearheaded\|stack / contract\|hello there\|dod-grade\|web3" dist/index.html dist/llms.txt dist/resume.md dist/assets/index-*.js src/content src/ui index.html` | No output |
+| C3 | Depth labels stay | `grep -oE "0m / SURFACE\|-40m / BELOW THE LINE\|-100m / OCEAN FLOOR" dist/index.html` | The three labels, in this order |
 | C4 | Descriptive section headings | `grep -oE "<h2[^>]*>[^<]+" dist/index.html` | The six headings, in order |
 | C5 | Facts stay the same | `git diff -U0 a762588 -- src/content/cv.ts \| grep -E '^[-+] +(url\|jobTitle\|name\|availability\|thesis\|stack\|role\|company\|href\|system\|email\|github\|spec\|commits\|linkedin):'` | No output |
 | C6 | Facts stay the same | `grep -ohE "8\+ y[a-z]+\|past eight years" dist/llms.txt dist/index.html \| sort -u` | Only `8+ years` and `past eight years` |
@@ -178,7 +176,7 @@ and `pnpm build`.
 | C10 | No scene or image change | `git diff --name-only a762588 -- src/backdrop public art scripts` | No output |
 | C11 | Text fits the layout | `pnpm preview`. At 320, 390, 768 and 1440 px, run `document.documentElement.scrollWidth <= innerWidth` in the console, then scroll the full page | `true` each time; no text is cut off or lies on other text |
 | C12 | Text fits the layout | At 390 and 1440 px, look at the skills, the buttons and the depth labels. At 390 px, also look at the rail | Each is on one line; the rail does not touch the hero text |
-| C13 | Text table | Compare each row T1 to T33 with the source | Each new text is the same, character for character |
+| C13 | Text table | Compare each of the 30 rows with the source | Each new text is the same, character for character |
 
 In the table, `\|` is a Markdown escape. Type `|` in the command.
 
