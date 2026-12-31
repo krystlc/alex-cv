@@ -54,7 +54,7 @@ export function Backdrop({ spec }: { spec: boolean }) {
   if (mode !== 'r3f' || !painted) return null;
   return (
     <Suspense fallback={null}>
-      <Scene onLive={setLive} onFail={preferCss} />
+      <Scene spec={spec} onLive={setLive} onFail={preferCss} />
     </Suspense>
   );
 }

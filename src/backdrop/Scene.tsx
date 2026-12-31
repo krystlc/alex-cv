@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { createRoot, extend, useFrame, useThree } from '@react-three/fiber';
 import {
   BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Mesh, PlaneGeometry, ShaderMaterial, type IUniform,
@@ -21,10 +21,34 @@ import { bendGlsl, lineAt, turnAt } from './streams';
 extend({ Mesh, PlaneGeometry, ShaderMaterial });
 
 export interface SceneProps {
+  /** SPEC MODE: draw everything as lines. */
+  spec: boolean;
   /** Told `true` once the canvas can stand in for the HTML sprites. */
   onLive: (live: boolean) => void;
   /** The canvas cannot be used, or is too slow. */
   onFail: () => void;
+}
+
+/** The lines of SPEC MODE, as the stylesheet gives them. */
+interface Lines {
+  sea: string;
+  sky: string;
+  faint: number;
+  glint: number;
+}
+
+/** `null` in the normal look. */
+const SpecContext = createContext<Lines | null>(null);
+
+function readLines(): Lines {
+  const styles = getComputedStyle(document.documentElement);
+  const read = (name: string) => styles.getPropertyValue(name).trim();
+  return {
+    sea: read('--spec-sea'),
+    sky: read('--spec-sky'),
+    faint: Number(read('--spec-faint')),
+    glint: Number(read('--spec-glint')),
+  };
 }
 
 /** Seconds of animation so far. It stands still while the tab is hidden. */
@@ -177,6 +201,45 @@ const glintFragment = /* glsl */ `
   }
 `;
 
+/* SPEC MODE: lines with no fill. They go with the vertex shaders above. */
+
+const lineGlsl = /* glsl */ `
+  uniform vec3 line;
+  uniform float strength, ratio;
+  // How much a value changes over one CSS pixel.
+  float perPixel(float value) { return max(length(vec2(dFdx(value), dFdy(value))) * ratio, 1e-6); }
+  // A line of 1 CSS pixel, at a distance of "away" CSS pixels from the edge.
+  vec4 stroke(float away) { return vec4(line, 1.0) * strength * clamp((1.0 - away) * ratio + 0.5, 0.0, 1.0); }
+`;
+
+/** The border of a plane: of a picture, or of the rays. */
+const boxLineFragment = /* glsl */ `
+  ${lineGlsl}
+  varying vec2 vUv;
+  void main() {
+    vec2 side = min(vUv, 1.0 - vUv);
+    gl_FragColor = stroke(min(side.x / perPixel(vUv.x), side.y / perPixel(vUv.y)));
+  }
+`;
+
+/** The crest and the lower edge of a shade. */
+const fillLineFragment = /* glsl */ `
+  ${lineGlsl}
+  varying float vBelow, vShare;
+  void main() {
+    gl_FragColor = stroke(min(vBelow, (1.0 - vShare) / perPixel(vShare)));
+  }
+`;
+
+/** The two sides of a patch of light. */
+const glintLineFragment = /* glsl */ `
+  ${lineGlsl}
+  varying float vSide;
+  void main() {
+    gl_FragColor = stroke((1.0 - abs(vSide)) / perPixel(vSide));
+  }
+`;
+
 const decimal = (value: number) => value.toFixed(5);
 
 /** The same fan of light as the cone gradient of the still version. */
@@ -201,6 +264,32 @@ const raysFragment = ({ beams, fade }: Rays) => /* glsl */ `
 `;
 
 const blending = { transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false } as const;
+
+const rgb = (color: string) => new Color().setStyle(color, '').toArray();
+
+/** The scenes come after the surface. Within one, later parts cover earlier ones, as in the HTML. */
+const FIRST_SCENE = 20;
+const SCENE_STEP = 5;
+
+/** The line color of a layer at `z`: those before the first scene are on the sky. */
+const lineColor = ({ sea, sky }: Lines, z: number) => rgb(z < FIRST_SCENE ? sky : sea);
+
+/** What a line shader needs, for a layer at `z`. */
+function useLineUniforms(z: number, strength: (lines: Lines) => number) {
+  const lines = useContext(SpecContext);
+  const ratio = useThree((state) => state.viewport.dpr);
+  const alpha = lines && strength(lines);
+  return useMemo(() => (
+    lines && { line: { value: lineColor(lines, z) }, strength: { value: alpha }, ratio: { value: ratio } }
+  ), [lines, z, alpha, ratio]);
+}
+
+const boxStrength = () => 1;
+const faintStrength = ({ faint }: Lines) => faint;
+const glintStrength = ({ glint }: Lines) => glint;
+
+/** A new material for each look, so that it takes the new uniforms. */
+const lookOf = (line: object | null) => (line ? 'line' : 'paint');
 
 /** Puts the plane where its element is on screen; `false` when that is out of sight. */
 function place(mesh: Mesh, box: Box, view: { width: number; height: number }) {
@@ -308,16 +397,19 @@ interface PictureProps {
 /** A painted sprite or a drawn creature, and the way it moves. */
 function Picture({ layer, face = 1, light = 1, turns = true, z, texture, whereabouts, time }: PictureProps) {
   const mesh = useRef<Mesh>(null);
+  const line = useLineUniforms(z, boxStrength);
   const uniforms = useMemo(() => {
     const { amp = 0, cycles = 0, along = 'x', still = 0 } = layer.wiggle ?? {};
     return {
       map: { value: texture },
       opacity: { value: 1 },
       light: { value: light },
-      wiggle: { value: [amp, cycles, 0, along === 'x' ? 1 : 0] },
+      // A bent box does not look like an element.
+      wiggle: { value: [line ? 0 : amp, cycles, 0, along === 'x' ? 1 : 0] },
       still: { value: still },
+      ...line,
     };
-  }, [texture, layer, light]);
+  }, [texture, layer, light, line]);
 
   useFrame(({ size }) => {
     if (!mesh.current) return;
@@ -355,9 +447,9 @@ function Picture({ layer, face = 1, light = 1, turns = true, z, texture, whereab
     <mesh ref={mesh} name={layer.name} position-z={0} renderOrder={z}>
       <planeGeometry args={[1, 1, parts, parts]} />
       <shaderMaterial
-        key={texture.uuid}
+        key={`${texture.uuid} ${lookOf(line)}`}
         vertexShader={spriteVertex}
-        fragmentShader={spriteFragment}
+        fragmentShader={line ? boxLineFragment : spriteFragment}
         uniforms={uniforms}
         {...blending}
       />
@@ -416,8 +508,6 @@ function Follower({ rider, band, river, z, box, time }: {
   };
   return <Body creature={rider} turns={false} z={z} box={box} whereabouts={whereabouts} time={time} />;
 }
-
-const rgb = (color: string) => new Color().setStyle(color, '').toArray();
 
 const COLUMNS = 128;
 
@@ -479,12 +569,14 @@ function Stream({ band, z, box, time }: { band: Band; z: number; box: Box; time:
     sides: [-1, 1],
     values: { level: [v], strength: [middle, side] },
   })));
-  // One set of numbers for both meshes.
+  const line = useLineUniforms(z, faintStrength);
+  // One set of numbers for both meshes. The ink keeps its own strengths.
   const uniforms = useMemo(() => ({
     ...flowUniforms(band),
-    color: { value: rgb(band.ink.color) },
-    width: { value: band.ink.width },
-  }), [band]);
+    color: { value: line ? line.line.value : rgb(band.ink.color) },
+    width: { value: line ? 1 : band.ink.width },
+    ...line,
+  }), [band, line]);
 
   useFrame(({ size }) => {
     if (!shades.current || !lines.current) return;
@@ -501,10 +593,24 @@ function Stream({ band, z, box, time }: { band: Band; z: number; box: Box; time:
   return (
     <>
       <mesh ref={shades} geometry={shapes} renderOrder={z} frustumCulled={false}>
-        <shaderMaterial vertexShader={fillVertex} fragmentShader={fillFragment} uniforms={uniforms} side={DoubleSide} {...blending} />
+        <shaderMaterial
+          key={lookOf(line)}
+          vertexShader={fillVertex}
+          fragmentShader={line ? fillLineFragment : fillFragment}
+          uniforms={uniforms}
+          side={DoubleSide}
+          {...blending}
+        />
       </mesh>
       <mesh ref={lines} geometry={strokes} renderOrder={z + 0.1} frustumCulled={false}>
-        <shaderMaterial vertexShader={inkVertex} fragmentShader={inkFragment} uniforms={uniforms} side={DoubleSide} {...blending} />
+        <shaderMaterial
+          key={lookOf(line)}
+          vertexShader={inkVertex}
+          fragmentShader={inkFragment}
+          uniforms={uniforms}
+          side={DoubleSide}
+          {...blending}
+        />
       </mesh>
     </>
   );
@@ -514,9 +620,10 @@ function Stream({ band, z, box, time }: { band: Band; z: number; box: Box; time:
 function Sun({ rays, z, box, time }: { rays: Rays; z: number; box: Box; time: Time }) {
   const mesh = useRef<Mesh>(null);
   const fragment = useMemo(() => raysFragment(rays), [rays]);
+  const line = useLineUniforms(z, faintStrength);
   const uniforms = useMemo<Record<string, IUniform>>(() => ({
-    color: { value: rgb(rays.color) }, source: { value: rays.source }, size: { value: [1, 1] }, time: { value: 0 },
-  }), [rays]);
+    color: { value: rgb(rays.color) }, source: { value: rays.source }, size: { value: [1, 1] }, time: { value: 0 }, ...line,
+  }), [rays, line]);
 
   useFrame(({ size }) => {
     if (!mesh.current || !place(mesh.current, box, size)) return;
@@ -528,7 +635,13 @@ function Sun({ rays, z, box, time }: { rays: Rays; z: number; box: Box; time: Ti
   return (
     <mesh ref={mesh} renderOrder={z}>
       <planeGeometry />
-      <shaderMaterial vertexShader={flatVertex} fragmentShader={fragment} uniforms={uniforms} {...blending} />
+      <shaderMaterial
+        key={lookOf(line)}
+        vertexShader={flatVertex}
+        fragmentShader={line ? boxLineFragment : fragment}
+        uniforms={uniforms}
+        {...blending}
+      />
     </mesh>
   );
 }
@@ -541,7 +654,10 @@ function Sparkle({ glints, z, box, time }: { glints: Glints; z: number; box: Box
     columns: 20,
     values: { patchBox: [x, y, length, thickness], light: [light] },
   })));
-  const uniforms = useMemo(() => ({ ...flowUniforms(glints.flow), color: { value: rgb(glints.color) } }), [glints]);
+  const line = useLineUniforms(z, glintStrength);
+  const uniforms = useMemo(() => (
+    { ...flowUniforms(glints.flow), color: { value: rgb(glints.color) }, ...line }
+  ), [glints, line]);
 
   useFrame(({ size }) => {
     if (!mesh.current || !place(mesh.current, box, size)) return;
@@ -550,14 +666,17 @@ function Sparkle({ glints, z, box, time }: { glints: Glints; z: number; box: Box
 
   return (
     <mesh ref={mesh} geometry={geometry} renderOrder={z} frustumCulled={false}>
-      <shaderMaterial vertexShader={glintVertex} fragmentShader={glintFragment} uniforms={uniforms} side={DoubleSide} {...blending} />
+      <shaderMaterial
+        key={lookOf(line)}
+        vertexShader={glintVertex}
+        fragmentShader={line ? glintLineFragment : glintFragment}
+        uniforms={uniforms}
+        side={DoubleSide}
+        {...blending}
+      />
     </mesh>
   );
 }
-
-/** The scenes come after the surface. Within one, later parts cover earlier ones, as in the HTML. */
-const FIRST_SCENE = 20;
-const SCENE_STEP = 5;
 
 function Water({ index, boxes, time }: { index: number; boxes: Record<string, Box>; time: Time }) {
   const { curtain, riders = [], body, rays, glints, far = [], creatures = [] } = scenes[index];
@@ -586,12 +705,13 @@ function measure() {
   const found: Record<string, Box> = {};
   for (const el of document.querySelectorAll<HTMLElement>('[data-layer]')) {
     const { left, top, width, height } = el.getBoundingClientRect();
-    found[el.dataset.layer!] = { x: left, y: top + window.scrollY, width, height, opacity: Number(getComputedStyle(el).opacity) };
+    // The inline value: SPEC MODE overrides the computed one.
+    found[el.dataset.layer!] = { x: left, y: top + window.scrollY, width, height, opacity: Number(el.style.opacity || 1) };
   }
   return found;
 }
 
-function Layers({ onLive, onFail }: SceneProps) {
+function Layers({ onLive, onFail }: Omit<SceneProps, 'spec'>) {
   const time = useRef(0);
   const setSize = useThree((state) => state.setSize);
   const setFrameloop = useThree((state) => state.setFrameloop);
@@ -615,6 +735,12 @@ function Layers({ onLive, onFail }: SceneProps) {
   }, [setSize]);
 
   const sample = useRef({ time: -WARM_UP, frames: 0 });
+
+  // New shaders compile on a switch, and one slow moment must not end the canvas for the visit.
+  const lines = useContext(SpecContext);
+  useEffect(() => {
+    sample.current = { time: -WARM_UP, frames: 0 };
+  }, [lines]);
 
   useEffect(() => {
     const update = () => {
@@ -678,8 +804,9 @@ function Layers({ onLive, onFail }: SceneProps) {
   );
 }
 
-export default function Scene({ onLive, onFail }: SceneProps) {
+export default function Scene({ spec, onLive, onFail }: SceneProps) {
   const host = useRef<HTMLDivElement>(null);
+  const [root, setRoot] = useState<ReturnType<typeof createRoot> | null>(null);
 
   useEffect(() => {
     if (!host.current) return;
@@ -701,7 +828,7 @@ export default function Scene({ onLive, onFail }: SceneProps) {
         size: { width: document.documentElement.clientWidth, height: window.innerHeight, top: 0, left: 0 },
       })
       .then(() => {
-        if (!gone) root.render(<Layers onLive={onLive} onFail={onFail} />);
+        if (!gone) setRoot(root);
       })
       .catch(onFail);
 
@@ -713,6 +840,15 @@ export default function Scene({ onLive, onFail }: SceneProps) {
       canvas.remove();
     };
   }, [onLive, onFail]);
+
+  // A switch of SPEC MODE renders again into the same root, on the same canvas.
+  useEffect(() => {
+    root?.render(
+      <SpecContext.Provider value={spec ? readLines() : null}>
+        <Layers onLive={onLive} onFail={onFail} />
+      </SpecContext.Provider>,
+    );
+  }, [root, spec, onLive, onFail]);
 
   return <div ref={host} className="scene" aria-hidden="true" />;
 }
