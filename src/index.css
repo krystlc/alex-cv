@@ -568,7 +568,8 @@ dt {
 /* The footer: between the kelp or, on phones, above it. */
 
 .footer {
-  /* The kelp is 2.15 times as high as it is wide. */
+  /* On phones the far row of kelp is the highest: 1.14 times as wide as the near row, and
+     1.91 times as high as it is wide. */
   padding: var(--calm) var(--edge) calc(2.2 * var(--kelp) + 1rem);
   line-height: 1.6;
 }
