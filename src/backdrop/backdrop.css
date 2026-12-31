@@ -215,7 +215,7 @@
   margin-top: calc(-0.42 * var(--w));
 }
 
-.curtain [data-layer='reef-fish-2'] {
+.curtain img[data-layer='reef-fish-2'] {
   --w: clamp(2.6rem, 3.8vw, 4rem);
 }
 
