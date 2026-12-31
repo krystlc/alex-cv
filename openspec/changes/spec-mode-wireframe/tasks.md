@@ -2,7 +2,7 @@
 
 ## 1. HTML modes
 
-- [ ] 1.1 Add `tests/spec-mode.test.ts` with the two tests from "Tests" in `design.md`, and the CSS from "How to build it". Verify C2
+- [x] 1.1 Add `tests/spec-mode.test.ts` with the two tests from "Tests" in `design.md`, and the CSS from "How to build it". Verify C2
 - [ ] 1.2 Give `spec` from `App.tsx` to `Backdrop.tsx`, and set `data-spec` there. Verify C5 and C9
 
 ## 2. Canvas
