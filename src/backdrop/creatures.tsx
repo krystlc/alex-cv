@@ -2,12 +2,13 @@ import type { ReactNode, SVGProps } from 'react';
 import type { Kind } from './scenes';
 
 /*
- * What has no painting, drawn as SVG: an ink outline over soft colour. They stay sharp at any size. Presentation attributes only: the canvas
- * copies each drawing on its own, without the stylesheet.
+ * What has no painting, drawn as SVG, so it stays sharp at any size. Presentation
+ * attributes only: the canvas copies each drawing on its own, without the stylesheet.
  */
 
 type Colors = readonly [body: string, light: string, dark: string, ink: string];
 type Drawing = (props: { id: string; colors: Colors }) => ReactNode;
+
 function Shade({ id, colors: [body, light] }: { id: string; colors: Colors }) {
   return (
     <defs>
