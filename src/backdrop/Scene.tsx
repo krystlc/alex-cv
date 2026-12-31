@@ -6,7 +6,7 @@ import {
 import { getDepth, subscribeDepth } from '../state/depth';
 import { sprites, type Moving, type SpriteLayer } from './layers';
 import {
-  faceOf, inkLevels, placeGlints, scenes, waves, type Band, type Creature, type Glints, type Rays, type Rider, type Wiggle,
+  animalsOf, faceOf, inkLevels, placeGlints, scenes, waves, type Band, type Creature, type Glints, type Rays, type Rider, type Wiggle,
 } from './scenes';
 import { bendGlsl, lineAt, turnAt } from './streams';
 
@@ -560,8 +560,11 @@ const FIRST_SCENE = 20;
 const SCENE_STEP = 5;
 
 function Water({ index, boxes, time }: { index: number; boxes: Record<string, Box>; time: Time }) {
-  const { curtain, riders = [], body, rays, glints, creatures = [] } = scenes[index];
+  const { curtain, riders = [], body, rays, glints, far = [], creatures = [] } = scenes[index];
   const z = FIRST_SCENE + index * SCENE_STEP;
+  const animals = (list: Creature[], from: number) => list.map((creature, i) => boxes[creature.name] && (
+    <Animal key={creature.name} creature={creature} z={from + i / 100} box={boxes[creature.name]} time={time} />
+  ));
   return (
     <>
       {curtain && boxes[curtain.name] && <Stream band={curtain} z={z} box={boxes[curtain.name]} time={time} />}
@@ -569,16 +572,15 @@ function Water({ index, boxes, time }: { index: number; boxes: Record<string, Bo
         <Follower key={rider.name} rider={rider} band={curtain} river={boxes[curtain.name]} z={z + 1} box={boxes[rider.name]} time={time} />
       ))}
       {rays && boxes.rays && <Sun rays={rays} z={z + 1.5} box={boxes.rays} time={time} />}
+      {animals(far, z + 1.7)}
       {body && boxes[body.name] && <Stream band={body} z={z + 2} box={boxes[body.name]} time={time} />}
       {glints && boxes.glints && <Sparkle glints={glints} z={z + 3} box={boxes.glints} time={time} />}
-      {creatures.map((creature, i) => boxes[creature.name] && (
-        <Animal key={creature.name} creature={creature} z={z + 4 + i / 100} box={boxes[creature.name]} time={time} />
-      ))}
+      {animals(creatures, z + 4)}
     </>
   );
 }
 
-const animals = scenes.flatMap(({ riders = [], creatures = [] }) => [...riders, ...creatures]);
+const allAnimals = scenes.flatMap(animalsOf);
 
 function measure() {
   const found: Record<string, Box> = {};
@@ -651,7 +653,7 @@ function Layers({ onLive, onFail }: SceneProps) {
       return img && !(img.complete && img.naturalWidth === 0) && !drawn.has(name);
     });
     // Paintings load when the reader comes near, so the canvas does not wait for the rest.
-    const drawing = animals.some((creature) => {
+    const drawing = allAnimals.some((creature) => {
       if (drawn.has(creature.name) || !(boxes[creature.name]?.width > 0)) return false;
       return !('painting' in creature) || (findLayer(creature.name) as HTMLImageElement).naturalWidth > 0;
     });

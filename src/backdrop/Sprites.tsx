@@ -161,7 +161,7 @@ interface BodyProps {
 /** The creature itself, painted or drawn. */
 function Body({ look, id, style, ...rest }: BodyProps) {
   if (!('painting' in look)) return <CreatureDrawing kind={look.kind} colors={look.colors} id={id} style={style} {...rest} />;
-  const { painting, light = 1 } = look;
+  const { painting, light = 1, opacity } = look;
   const { width, height, small, sizes } = paintings[painting];
   // All of them are below the first screen.
   return (
@@ -169,7 +169,7 @@ function Body({ look, id, style, ...rest }: BodyProps) {
       file={painting}
       {...{ width, height, small, sizes }}
       loading="lazy"
-      style={light < 1 ? { ...style, filter: `brightness(${light})` } : style}
+      style={{ ...style, opacity, filter: light < 1 ? `brightness(${light})` : undefined }}
       {...rest}
     />
   );
@@ -251,7 +251,7 @@ function GlintDrawing({ glints }: { glints: Patches }) {
 
 /** Goes inside a section: its water, and what lives in it. */
 export function Water({ scene }: { scene: string }) {
-  const { curtain, riders = [], body, rays, glints, creatures = [] } = sceneOf(scene);
+  const { curtain, riders = [], body, rays, glints, far = [], creatures = [] } = sceneOf(scene);
   return (
     <div className="water" aria-hidden="true">
       {curtain && (
@@ -261,6 +261,7 @@ export function Water({ scene }: { scene: string }) {
         </div>
       )}
       {rays && <RayDrawing rays={rays} />}
+      {far.map((creature) => <Animal key={creature.name} creature={creature} />)}
       {body && <BandDrawing band={body} className="band" />}
       {glints && <GlintDrawing glints={glints} />}
       {creatures.map((creature) => <Animal key={creature.name} creature={creature} />)}
