@@ -23,7 +23,7 @@ export default function App() {
 
   return (
     <>
-      <Backdrop />
+      <Backdrop spec={SpecOverlay !== null} />
       <NavBar specOpen={SpecOverlay !== null} onSpecChange={showOverlay} />
       <main>
         <Hero />

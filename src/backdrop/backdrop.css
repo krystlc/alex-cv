@@ -799,3 +799,69 @@
     display: none !important;
   }
 }
+
+/* SPEC MODE: the backdrop as lines. The canvas reads the four values from here. */
+:root {
+  --spec-sea: var(--color-foam-muted);
+  --spec-sky: var(--color-ink-muted);
+  --spec-faint: 0.18;
+  --spec-glint: 0.6;
+}
+
+[data-spec] {
+  --spec-line: var(--spec-sea);
+}
+
+[data-spec] .hero {
+  --spec-line: var(--spec-sky);
+}
+
+/* An outline takes no room, so every box keeps its place. */
+[data-spec] :is(.sprite, .passer__body) {
+  outline: 1px solid var(--spec-line);
+  outline-offset: -1px;
+  object-fit: none;
+  object-position: 200vw 0;
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+[data-spec] svg.sprite > * {
+  visibility: hidden;
+}
+
+[data-spec] :is(.wave, .band, .glints) > path {
+  fill: none;
+  stroke: var(--spec-line);
+  stroke-width: 1;
+  stroke-opacity: var(--spec-faint);
+  vector-effect: non-scaling-stroke;
+}
+
+[data-spec] .glints > path {
+  stroke-opacity: var(--spec-glint);
+}
+
+/* The gradients keep the lines faint behind the text. */
+[data-spec] :is(.wave, .band) stop {
+  stop-color: var(--spec-line);
+}
+
+[data-spec] .ink {
+  stroke: var(--spec-line);
+  stroke-width: 1;
+}
+
+[data-spec] .rays {
+  background: none !important;
+  mask-image: none !important;
+  outline: 1px solid color-mix(in srgb, var(--spec-line) calc(var(--spec-faint) * 100%), transparent);
+  outline-offset: -1px;
+}
+
+/* No line touches a letter, except the box of the swimmer over a title. */
+[data-spec] :is(.chapter, .footer) {
+  text-shadow:
+    1px 0 var(--water-low), -1px 0 var(--water-low), 0 1px var(--water-low), 0 -1px var(--water-low),
+    0 0 4px var(--water-low), 0 0 4px var(--water-low);
+}
