@@ -77,6 +77,15 @@ swimmers over the titles. No picture or design from a film is a source: only "mo
 10. **SPEC MODE draws the middle of each line.** It only operates with JavaScript, so React can draw the single lines. The
     outline of a brush shape would be a double line.
 
+11. **The sea is painted stroke by stroke** (second round). Three equal lines at even distances in each wave looked mechanical.
+    Each line of a wave now has its own place, strength, start and end. Three versions were compared with the goal at 390, 1440 and
+    1920px: A (different distances, counts and strengths), B (A, and strokes that start and end, with quiet water between them)
+    and C (B, and more swell, different in each wave). A still fills the sea with full lines, and B is flat on a desktop. C is nearest to the
+    goal, because its lines rise and fall. It is the one in the code.
+12. **The swell is large only where nothing floats.** A crest hides a part of what stands behind it. Wave 3 (boat) and wave 2 (island)
+    thus move less than waves 1 and 4. The stylesheet sinks the two from the lowest point of their waves, `top + 2 * crest`, and a test checks this.
+13. **Each edge between two colors of a curtain is on a line.** The third one was between two lines, and looked like cut paper.
+
 ## How to build it
 
 ### Part 1: animals
@@ -185,7 +194,7 @@ load(u, k, turn) = 0.8 + 0.13 * sin(TAU * 2.3 * u + 2.1 * k + 0.09 * turn) + 0.0
 
 | Band | Values |
 |---|---|
-| Waves 1 to 4 | `bunch` 1.1, `rough` 1.2, `tall` = (1 - `top`) × 270. Ink: from `amp` to `amp + 0.125 / (1 - top)`, count 3, width 2.9, fade 0.78, 0.5, 0.3, colors `#2f7480`, `#26697a`, `#175868`, `#104c5c` |
+| Waves 1 to 4 (first round, see "The sea, second round") | `bunch` 1.1, `rough` 1.2, `tall` = (1 - `top`) × 270. Ink: from `amp` to `amp + 0.125 / (1 - top)`, count 3, width 2.9, fade 0.78, 0.5, 0.3, colors `#2f7480`, `#26697a`, `#175868`, `#104c5c` |
 | Front wave | As above, but ink to `1 - amp - 0.1`, count 2, fade 0.62, 0.42, color `#0d4655`. No line goes below its box |
 | `about-head` (new, `head` in `Scene`) | No fills. `cycles` 1.25, `phase` 0.8, `amp` 0.13, `bunch` 1.6, `period` 30, `rough` 1.6, `tall` 184. Ink: 0.17 to 0.92, count 6, width 3.4, color `#0a414e`, fade 0.55, 0.5, 0.4, 0.28, 0.14, 0.05 |
 | Curtains | `amp` 0.17, `bunch` 2, `rough` 1.8, `tall` 353. Ink: 0.18 to 0.98, count 11, width 4.3, fade 0.74, 0.72, 0.66, 0.58, 0.44, 0.22, 0.06. Fills, `cycles`, `phase` and `period` as now |
@@ -194,6 +203,20 @@ load(u, k, turn) = 0.8 + 0.13 * sin(TAU * 2.3 * u + 2.1 * k + 0.09 * turn) + 0.0
 | Contact body | As now, with `rough` 1.5, `tall` 760 and ink width 3.4 |
 | About fills | 0.3 `#0a4452` 0.2; 0.52 `#15606c` 0.22; 0.74 `#0a3f4d` 0.35 (level, color, opacity) |
 | Experience fills | 0.2 `#9a4d78` 0.3; 0.36 `#642a58` 0.45; 0.56 `#6d3d70` 0.4; 0.76 `#3f1d49` 0.45 |
+
+**The sea, second round.** `crowd` is the value of `crowding`, and gives `bunch`. A stroke is: pixels below the crest line at 1440 × 900,
+strength, and its two ends as shares of the box. A stroke with no ends goes over the full width. An end becomes thin over 0.07 of the box.
+
+| Wave | top | crest | crowd | cycles | phase | Strokes |
+|---|---|---|---|---|---|---|
+| 1 | -0.07 | 0.065 | 0.58 | 1.7 | 1 | 0, 0.64; 19, 0.36, to 0.43; 31, 0.56, from 0.39 |
+| 2 | 0.154 | 0.038 | 0.62 | 1.6 | 2.3 | 0, 0.56; 23, 0.74, to 0.62 |
+| 3 | 0.35 | 0.03 | 0.6 | 1.5 | 3.7 | 0, 0.78; 18, 0.36, 0.44 to 0.8; 35, 0.6, to 0.52; 39, 0.44, from 0.72 |
+| 4 | 0.53 | 0.07 | 0.57 | 1.25 | 1 | 0, 0.52; 22, 0.76, from 0.3; 38, 0.4, to 0.46 |
+| Front | 0.77 | 0.055 | 0.6 | 1.3 | 3.9 | 0, 0.68; 19, 0.38, 0.36 to 0.8 |
+
+Also: the third fill of the curtains is at 0.58, and the ink of `about-head` starts at 0.21. `Ink` has a list of `lines`, each with `v`, `span` and
+`strength`. The GLSL is in `streamGlsl.ts`, so that only the canvas loads it.
 
 **`Sprites.tsx`**: each line is a `<path>` with `fill="url(#<band>-load-<k>)"` and `fillOpacity` = its strength. Each band
 has three gradients from left to right, with 17 stops: the ink color at opacity `load(j / 16, k)`. Draw `head` after
@@ -245,6 +268,11 @@ starts as `false`, so the prerendered page is equal.
 6. Change the test of the background: compare the wiggle of a far animal with a near one of the same painting, because they now move in different ways.
 7. New, "text keeps its contrast on the brightest water": for each scene, `#f4efe6` and `muted` against the brightest color where text starts.
    That is `water[0]`, or for About `water[1]` with the full light at `fade` 0.2, each with its fills. Give 4.5 or more.
+8. Second round, "the lines of the sea come together and go apart": the distance between the first two lines of each wave changes by 12% or more
+   (standard deviation / mean), and no two waves have the same lines.
+9. Second round, "the island and the boat stand on the lowest point of their waves": the numbers in the stylesheet agree with `scenes.ts`.
+10. Second round, "each edge between two colours of a curtain has a brush line on it".
+11. Second round, test 4 is stronger: the lines stay 3px or more from the waterline.
 
 ### Documentation
 
@@ -273,8 +301,9 @@ this style, so that only the water is in the picture:
 | C5 | `M contrast shot.png x y w h '#f4efe6' <muted>` for the text area of each section (from the first to the last text element), at three sizes | ≥ 4.5 for both colors | 4.8 | 4.6 |
 | C6 | `M stroke shot.png x y 400` on lines 2, 4 and 6 of the Experience curtain at 1440. Find a point on each line by eye | Median width 3.4 to 5.2; 95% value ≥ 1.3 × 5% value; `wobble` 0.35 to 1 | wobble 0.12 | 4.2 to 4.9; 1.5 to 1.8; 0.5 to 0.8 |
 | C7 | `M grain shot.png x y` in a plain area of About and of Skills | 1.2 to 2.8 | 0.75 | 2.0 |
-| C8 | Paste `probe.js`, run `await faces()` at each stop, in canvas mode and in CSS mode (`sessionStorage.setItem('backdrop-slow', '1')`, then reload) | `flips` 0 and `seenJumps` 0; `mode` and `still` are equal | `flips` > 0 | |
-| C9 | Top of the page, 1440: canvas mode, with `performance.now` stopped when `data-backdrop` becomes `live`, against static mode. `M same a.png b.png 0 630 1440 220` | `mean` ≤ 2 | | |
+| C8 | Paste `probe.js`, run `await faces()` at each stop, in canvas mode and in CSS mode (`sessionStorage.setItem('backdrop-slow', '1')`, then reload) | `flips` 0, `seenJumps` 0 and `behind` 0; `mode` and `still` are equal | `flips` > 0 | |
+| C9 | Top of the page, 1440: canvas mode, with `performance.now` stopped when `data-backdrop` becomes `live`, against static mode. `M same a.png b.png 0 630 1440 220` | `mean` ≤ 1.6 | 3.1 | |
+| C9b | Canvas mode, 1440, `performance.now` stopped as in C9, animals of the page hidden. `M ends shot.png x y length`: at the top of the page `420 640 172` (end of a stroke of wave 1); with the top of Experience at 360px, `330 322 160` and `1296 401 136` (lines 4 and 8 of the curtain) | `thinnest` ≤ 0.35 at each place | | |
 | C10 | Reduced motion, at 390 and 1440: two screenshots of each stop, 5 seconds apart. `M same` | `most` is 0 | | |
 | C11 | Run C4 and C5 of `spec-mode-wireframe/design.md` with SPEC MODE on | As that file says, without the glints. Each water line is one line | | |
 | C12 | Canvas mode, 1440 × 900, density 2, a real GPU. At each stop, record 600 frames with `requestAnimationFrame`, in the two builds | Median ≤ base + 1ms, 95% value ≤ base + 2ms, and `mode` stays `live` | | |
@@ -312,6 +341,13 @@ The validator makes each fault alone in a copy, and shows that the check fails.
 | F12 | Set the alpha of the grain to 0.6 | C5 and C7 |
 | F13 | Remove the SPEC MODE context, so that the brush shapes stay | C11 |
 | F14 | Remove `[data-backdrop='css']` from the `traverse` rule | C10 |
+| F15 | Remove `lift` from `inkVertex` only | C9b: lines 4 and 8 |
+| F16 | Set the `top` of `deep-far-barracuda` (64rem and wider) to `var(--calm)` | C8: `behind`, in both modes |
+| F17 | Set the third fill of the curtains to 0.56 | C2, test 10 |
+| F18 | Set the `crowd` of wave 2 to 0.05 | C2, test 8 |
+| F19 | Set the `top` of wave 3 to 0.3 | C2, test 9 |
+| F20 | Remove `taper` from `inkVertex` only | C9b: the stroke of wave 1 |
+| F21 | Start the ink of `about-head` at 0.17 | C2, test 4 |
 
 ## Risks / Trade-offs
 

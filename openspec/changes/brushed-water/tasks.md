@@ -25,3 +25,11 @@ Make one commit or more for each part. A person can review each part alone.
 - [x] 4.1 Update section 4 of `SPEC.md` as in "Documentation" in `design.md`. Make `public/og.jpg` again from the new hero, at 1200 × 630
 - [x] 4.2 Do C1 to C14 and write the results in `checks.md` in this folder. Record each check that you could not do
 - [x] 4.3 Make the pictures for the owner (C15)
+
+## 5. Second round, after an independent review
+
+- [x] 5.1 Give each wave its own strokes, distances and swell (BAD-75). Compare three versions with the goal. Verify C2, C9 and C13
+- [x] 5.2 Put a brush line on the third edge of the curtains (BAD-75). Verify C2
+- [x] 5.3 Keep the lines away from the waterline in a window 500 pixels high (BAD-77). Verify C2 and C4
+- [x] 5.4 Set the limit of C9 to 1.6, add C9b and `behind`, and show that F7 and F15 to F21 fail
+- [x] 5.5 Do C1 to C14 again, and update `checks.md` and `public/og.jpg`

@@ -23,6 +23,14 @@ along its way, and it SHALL have small irregular bends. Two lines of one group M
 - **WHEN** a person measures a plain area of water (C7)
 - **THEN** its brightness has a standard deviation of 1.2 to 2.8 levels
 
+#### Scenario: The sea is not regular
+- **WHEN** the tests calculate the first two lines of each wave over 400 seconds (C2)
+- **THEN** their distance changes by 12% or more, and no two waves have the same lines
+
+#### Scenario: Strokes end in the canvas
+- **WHEN** a person measures three places where a stroke ends in canvas mode (C9b)
+- **THEN** the paint there is 35% or less of the usual paint of that line
+
 ### Requirement: Lines leave room for the text
 The water lines SHALL become weak before the text of a section starts. Behind the text there SHALL be only wide
 streams of color with quiet edges.
@@ -71,7 +79,7 @@ data and the same formula.
 
 #### Scenario: Canvas against still version
 - **WHEN** a person compares a screenshot of the two modes at the top of the page, with the time stopped (C9)
-- **THEN** the mean difference in the waves is 2 levels or less
+- **THEN** the mean difference in the waves is 1.6 levels or less
 
 #### Scenario: No WebGL
 - **WHEN** WebGL2 is not available or the device has low power (C14)
