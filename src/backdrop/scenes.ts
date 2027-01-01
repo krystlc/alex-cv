@@ -90,20 +90,30 @@ interface Painted {
 
 export type Look = Drawn | Painted;
 
+/** The way of a creature that crosses the page. */
+export interface Route {
+  /** Share of the way that is done at rest. */
+  start: number;
+  /** Seconds for the full way. */
+  crossing: number;
+  /** 1 is to the right. */
+  heading: 1 | -1;
+}
+
 export type Creature = Look & Moving & {
   name: string;
-  /** Turned over from left to right. A swimmer gets this from the way it goes. */
+  /** Turned over from left to right. One that crosses gets this from its heading. */
   mirror?: boolean;
   wiggle?: Wiggle;
+  route?: Route;
 };
 
-/** A creature that follows a line of the curtain from one side to the other. */
+/** A creature that follows a line of the curtain from one side to the other.
+    Phones see only the middle third of the lines, so one of them starts there. */
 export type Rider = Creature & {
-  /** The line it follows, where it starts, and seconds for one crossing to the right.
-      Phones see only the middle third of the lines, so one of them starts there. */
+  /** The line it follows. */
   level: number;
-  start: number;
-  crossing: number;
+  route: Route;
 };
 
 export interface Scene {
@@ -150,7 +160,10 @@ export const waves = [
 /** Drawn in HTML in every mode: a canvas lags behind fast scrolling and would show a seam. */
 export const frontWave = wave('wave-front', 0.82, 0.034, '#2b939b', '#23858f', 1.1, 3.3, 14);
 
-const swim = { motion: 'swim', turn: 0, root: CENTRE } as const;
+const hover = (period: number, reach: number, turn: number) => ({ motion: 'hover', period, reach, turn, root: CENTRE }) as const;
+const cross = (heading: 1 | -1, start: number, crossing: number) => (
+  { motion: 'cross', period: 0, reach: 0, turn: 0, root: CENTRE, route: { start, crossing, heading } }
+) as const;
 /** The painted fish looks to the left, and has a shorter tail. */
 const paintedTail = { along: 'x', still: 0, amp: 0.08, cycles: 0.55, period: 1.6 } as const;
 /** So do the barracuda and the whale, and the whole back half of these moves. */
@@ -197,14 +210,14 @@ export const scenes: Scene[] = [
     glints: { color: '#dcfff3', count: 110, flow: { cycles: 1.7, phase: 0.6, amp: 0.05, bunch: 6, period: 17 } },
     passer: { painting: 'fish', mirror: true },
     far: [
-      { name: 'about-far-fish-1', painting: 'fish', opacity: 0.38, ...swim, period: 67, reach: -0.5, wiggle: { ...paintedTail, period: 2.4 } },
-      { name: 'about-far-fish-2', painting: 'fish', opacity: 0.28, ...swim, period: 83, reach: 0.4, wiggle: { ...paintedTail, period: 2.9 } },
+      { name: 'about-far-fish-1', painting: 'fish', opacity: 0.38, ...cross(-1, 0.5, 140), wiggle: { ...paintedTail, period: 2.4 } },
+      { name: 'about-far-fish-2', painting: 'fish', opacity: 0.28, ...cross(1, 0.1, 170), wiggle: { ...paintedTail, period: 2.9 } },
     ],
     // One face, so few of them: near, far, and between the two.
     creatures: [
-      { name: 'about-fish-1', painting: 'fish', ...swim, period: 29, reach: 0.22, wiggle: { ...paintedTail, period: 1.7 } },
-      { name: 'about-fish-2', painting: 'fish', light: 0.8, ...swim, period: 41, reach: -0.35, wiggle: { ...paintedTail, period: 1.3 } },
-      { name: 'about-fish-3', painting: 'fish', light: 0.9, ...swim, period: 23, reach: -0.3, wiggle: { ...paintedTail, period: 1.5 } },
+      { name: 'about-fish-1', painting: 'fish', mirror: true, ...hover(11, 0.05, 2.5), wiggle: { ...paintedTail, period: 1.7 } },
+      { name: 'about-fish-2', painting: 'fish', light: 0.8, ...hover(8, 0.07, 3), wiggle: { ...paintedTail, period: 1.3 } },
+      { name: 'about-fish-3', painting: 'fish', light: 0.9, ...hover(9.5, 0.06, 3), wiggle: { ...paintedTail, period: 1.5 } },
       { name: 'about-bubbles', kind: 'bubbles', colors: ['#e4fff5', '#ffffff', '#bfeee6', '#d6f5ee'], motion: 'bob', period: 9, reach: 0.08, turn: 2, root: CENTRE },
     ],
   },
@@ -215,8 +228,8 @@ export const scenes: Scene[] = [
     accent: '#ffb08e',
     curtain: curtain('experience', PLUM_INK, ['#f3ab88', '#d9707c', '#dd7488', '#b14e76', '#b24f78', '#97406a'], { cycles: 1.15, phase: 5.2, period: 34 }),
     riders: [
-      { name: 'reef-fish-1', painting: 'fish', ...swim, period: 15, reach: 0.2, level: 0.27, start: 0.13, crossing: 95, wiggle: { ...paintedTail, period: 1.2 } },
-      { name: 'reef-fish-2', painting: 'fish', light: 0.9, ...swim, period: 17, reach: 0.2, level: 0.45, start: 0.61, crossing: 130, wiggle: { ...paintedTail, period: 1.5 } },
+      { name: 'reef-fish-1', painting: 'fish', ...cross(1, 0.13, 95), level: 0.27, wiggle: { ...paintedTail, period: 1.2 } },
+      { name: 'reef-fish-2', painting: 'fish', light: 0.9, ...cross(1, 0.61, 130), level: 0.45, wiggle: { ...paintedTail, period: 1.5 } },
     ],
     body: {
       name: 'experience-body', cycles: 1.05, phase: 2.6, amp: 0.05, bunch: 9.5, period: 56,
@@ -247,8 +260,8 @@ export const scenes: Scene[] = [
     accent: '#f0906f',
     curtain: curtain('systems', '#071f2a', ['#7d74a8', '#3d6f86', '#3f7f90', '#1d5867', '#1d5c6b', '#0d4453'], { cycles: 1.3, phase: 1.1, period: 40 }),
     riders: [
-      { name: 'systems-far-barracuda', painting: 'barracuda', opacity: 0.4, ...swim, period: 31, reach: 0.12, level: 0.3, start: 0.33, crossing: 210, wiggle: { ...longTail, period: 3.2 } },
-      { name: 'systems-barracuda', painting: 'barracuda', light: 0.95, ...swim, period: 23, reach: 0.12, level: 0.42, start: 0.62, crossing: 130, wiggle: { ...longTail, period: 2.2 } },
+      { name: 'systems-far-barracuda', painting: 'barracuda', opacity: 0.4, ...cross(1, 0.33, 210), level: 0.3, wiggle: { ...longTail, period: 3.2 } },
+      { name: 'systems-barracuda', painting: 'barracuda', light: 0.95, ...cross(1, 0.62, 130), level: 0.42, wiggle: { ...longTail, period: 2.2 } },
     ],
     // Long and slow.
     body: {
@@ -262,12 +275,12 @@ export const scenes: Scene[] = [
     },
     passer: { painting: 'barracuda', mirror: true },
     far: [
-      { name: 'deep-far-barracuda', painting: 'barracuda', opacity: 0.32, ...swim, period: 79, reach: -0.3, wiggle: { ...longTail, period: 3.6 } },
+      { name: 'deep-far-barracuda', painting: 'barracuda', opacity: 0.32, ...cross(-1, 0.45, 150), wiggle: { ...longTail, period: 3.6 } },
     ],
     creatures: [
       { name: 'deep-octopus', painting: 'octopus', light: 0.94, motion: 'bob', period: 14, reach: 0.06, turn: 3, root: CENTRE, wiggle: { along: 'y', still: 0, amp: 0.07, cycles: 0.6, period: 5 } },
       { name: 'deep-bubbles', kind: 'bubbles', colors: ['#a9d6da', '#ffffff', '#a9d6da', '#a9d6da'], motion: 'bob', period: 9, reach: 0.08, turn: 2, root: CENTRE },
-      { name: 'deep-barracuda', painting: 'barracuda', light: 0.85, ...swim, period: 43, reach: 0.18, wiggle: { ...longTail, period: 2.5 } },
+      { name: 'deep-barracuda', painting: 'barracuda', light: 0.85, mirror: true, ...hover(13, 0.08, 2), wiggle: { ...longTail, period: 2.5 } },
     ],
   },
   {
@@ -277,7 +290,7 @@ export const scenes: Scene[] = [
     accent: '#e58c86',
     curtain: curtain('skills', '#0e0a26', ['#3f6a86', '#3b4a80', '#443f7d', '#352c62', '#372b63', '#2b1e4c'], { cycles: 1.0, phase: 3.4, period: 52 }),
     riders: [
-      { name: 'skills-barracuda', painting: 'barracuda', opacity: 0.5, ...swim, period: 29, reach: 0.12, level: 0.4, start: 0.4, crossing: 190, wiggle: { ...longTail, period: 2.8 } },
+      { name: 'skills-barracuda', painting: 'barracuda', opacity: 0.5, ...cross(1, 0.4, 190), level: 0.4, wiggle: { ...longTail, period: 2.8 } },
     ],
     // Few lines, far apart.
     body: {
@@ -287,10 +300,10 @@ export const scenes: Scene[] = [
     },
     far: [
       { name: 'dusk-far-kelp', painting: 'kelp-left', opacity: 0.3, ...sway, wiggle: { ...stem, period: 21 } },
-      { name: 'dusk-far-barracuda', painting: 'barracuda', opacity: 0.35, ...swim, period: 73, reach: 0.25, wiggle: { ...longTail, period: 3.4 } },
+      { name: 'dusk-far-barracuda', painting: 'barracuda', opacity: 0.35, ...cross(1, 0.73, 170), wiggle: { ...longTail, period: 3.4 } },
     ],
     creatures: [
-      { name: 'dusk-barracuda', painting: 'barracuda', light: 0.78, ...swim, period: 47, reach: -0.14, wiggle: { ...longTail, period: 2.6 } },
+      { name: 'dusk-barracuda', painting: 'barracuda', light: 0.78, ...hover(15, 0.06, 1.5), wiggle: { ...longTail, period: 2.6 } },
     ],
   },
   {
@@ -306,7 +319,7 @@ export const scenes: Scene[] = [
     },
     far: [
       // The largest of all.
-      { name: 'far-whale', painting: 'whale', light: 0.8, opacity: 0.5, ...swim, period: 110, reach: -0.06, wiggle: { ...longTail, amp: 0.06, period: 9 } },
+      { name: 'far-whale', painting: 'whale', light: 0.8, opacity: 0.5, ...hover(24, 0.04, 1), wiggle: { ...longTail, amp: 0.06, period: 9 } },
       { name: 'far-jelly', painting: 'jellyfish-2', opacity: 0.3, motion: 'bob', period: 21, reach: 0.05, turn: 3, root: CENTRE, wiggle: { ...drape, period: 9 } },
     ],
     // Each glow keeps the middle of its jellyfish: its box is a little shorter, so its reach is a little larger.
@@ -341,11 +354,18 @@ export const scenes: Scene[] = [
   },
 ];
 
-/** 1 as it was drawn, -1 turned over, so that a swimmer looks where it goes. */
+/** 1 as it was drawn, -1 turned over, so that one that crosses looks where it goes. */
 export function faceOf(creature: Creature) {
-  if (creature.motion !== 'swim') return creature.mirror ? -1 : 1;
-  const heading = 'painting' in creature ? paintings[creature.painting].heading : 1;
-  return Math.sign(creature.reach) * heading;
+  if (!creature.route) return creature.mirror ? -1 : 1;
+  return creature.route.heading * ('painting' in creature ? paintings[creature.painting].heading : 1);
+}
+
+/** Left edge of a creature that crosses, in the units of `page` and `width`. */
+export function crossAt({ start, crossing, heading }: Route, page: number, width: number, seconds = 0) {
+  const gone = start + seconds / crossing;
+  const share = gone - Math.floor(gone);
+  // Half a width out of view at each end.
+  return (heading > 0 ? share : 1 - share) * (page + 2 * width) - 1.5 * width;
 }
 
 /** All that lives in a scene, but not the one that swims over its title. */

@@ -3,7 +3,7 @@ import { CreatureDrawing } from './creatures';
 import { paintings, sprites, type Moving, type Painting, type SpriteLayer } from './layers';
 import {
   faceOf, frontWave, inkLevels, placeGlints, sceneOf, waves, type Band, type Creature, type Glints as Patches,
-  type Look, type Rays as Light, type Rider,
+  type Look, type Rays as Light, type Rider, type Route,
 } from './scenes';
 import { UNITS, lineAt, linePath } from './streams';
 
@@ -177,23 +177,30 @@ function Body({ look, id, style, ...rest }: BodyProps) {
 
 const mirrored = (face: number) => (face < 0 ? { scale: '-1 1' } : undefined);
 
+/** `--share` is its place at rest from the left, `--at` the part of its way that is done there. */
+const routeStyle = ({ start, crossing, heading }: Route) => ({
+  '--share': heading > 0 ? start : 1 - start,
+  '--at': start,
+  '--crossing': `${crossing}s`,
+  '--heading': heading,
+}) as CSSProperties;
+
 function Animal({ creature, style }: { creature: Creature; style?: CSSProperties }) {
-  const { name, motion } = creature;
-  const face = faceOf(creature);
+  const { name, motion, route } = creature;
   return (
     <Body
       look={creature}
       id={name}
-      className={`${spriteClass(motion)} creature`}
+      className={`${spriteClass(motion)} creature${route ? ' creature--cross' : ''}`}
       data-layer={name}
-      style={{ ...motionStyle(creature), '--face': face, ...mirrored(face), ...style } as CSSProperties}
+      style={{ ...motionStyle(creature), ...(route && routeStyle(route)), ...mirrored(faceOf(creature)), ...style }}
     />
   );
 }
 
 /** At rest, a rider is somewhere along its line. The stylesheet knows how wide the lines are. */
-function riderPlace(band: Band, { level, start }: Rider) {
-  return { '--start': start, top: `${lineAt(band, start, level) * 100}%` } as CSSProperties;
+function riderPlace(band: Band, { level, route: { start } }: Rider) {
+  return { '--at': alpha((start + 0.1) / 1.2), top: `${lineAt(band, start, level) * 100}%` } as CSSProperties;
 }
 
 const alpha = (light: number) => Math.round(light * 100) / 100;

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { after, before, test } from 'node:test'
 import { createServer, type ViteDevServer } from 'vite'
-import type { Creature } from '../src/backdrop/scenes.ts'
 
 // The drawing rules that the still version and the canvas share.
 let server: ViteDevServer
@@ -75,39 +74,48 @@ test('every painting has a large and a small file of the size that the page is t
   }
 })
 
-test('swimmers look the way they set off, and riders the way the lines carry them', () => {
+test('animals that cross look where they go, and start and end out of view', () => {
   // In the paintings of these the head is on the left, so one that goes right is turned over (-1).
   const faces = {
     'about-far-fish-1': 1,
     'about-far-fish-2': -1,
-    'about-fish-1': -1,
-    'about-fish-2': 1,
-    'about-fish-3': 1,
     'reef-fish-1': -1,
     'reef-fish-2': -1,
     'systems-far-barracuda': -1,
     'systems-barracuda': -1,
     'deep-far-barracuda': 1,
-    'deep-barracuda': -1,
     'skills-barracuda': -1,
     'dusk-far-barracuda': -1,
-    'dusk-barracuda': 1,
-    'far-whale': 1,
   }
-  const swimmers = data.scenes.flatMap(data.animalsOf).filter(({ motion }) => motion === 'swim')
-  assert.deepEqual(Object.fromEntries(swimmers.map((swimmer) => [swimmer.name, data.faceOf(swimmer)])), faces)
+  const crossing = data.scenes.flatMap(data.animalsOf).filter(({ route }) => route)
+  assert.deepEqual(Object.fromEntries(crossing.map((animal) => [animal.name, data.faceOf(animal)])), faces)
+
+  for (const { name, motion, route } of crossing) {
+    assert.equal(motion, 'cross', name)
+    for (const page of [768, 1440, 1920]) {
+      for (const width of [0.03 * page, 0.11 * page]) {
+        const at = (share: number) => data.crossAt(route!, page, width, (share - route!.start) * route!.crossing)
+        const [first, last] = [at(1e-6), at(1 - 1e-6)]
+        const [left, right] = route!.heading > 0 ? [first, last] : [last, first]
+        assert.ok(left + width < 0, `${name} on the left of ${page}`)
+        assert.ok(right > page, `${name} on the right of ${page}`)
+        // The head goes in front, all the way.
+        assert.ok(Math.sign(at(0.6) - at(0.4)) === route!.heading, name)
+      }
+    }
+  }
 })
 
 test('every scene has a background: dim paintings, slower than the clear ones', () => {
-  const pace = ({ period, wiggle }: Pick<Creature, 'period' | 'wiggle'>) => period || wiggle!.period
   for (const { id, far = [], creatures = [] } of data.scenes) {
     assert.ok(far.length > 0, id)
     for (const creature of far) {
       assert.ok('painting' in creature, creature.name)
       assert.ok((creature.opacity ?? 1) <= 0.5, creature.name)
-      const near = creatures.filter((other) => 'painting' in other && other.motion === creature.motion)
+      // A far one and a near one move in different ways, so compare how fast their bodies bend.
+      const near = creatures.filter((other) => 'painting' in other && other.painting === creature.painting)
       for (const other of near) {
-        assert.ok(pace(creature) > pace(other), `${creature.name}, ${other.name}`)
+        assert.ok(creature.wiggle!.period > other.wiggle!.period, `${creature.name}, ${other.name}`)
       }
     }
   }

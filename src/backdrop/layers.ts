@@ -7,17 +7,18 @@
 export type Motion =
   /** From side to side. */
   | 'drift'
-  /** The same, but it turns round at each end, so that its head is always in front. */
-  | 'swim'
   /** Up and down with a slight tilt, like a moored boat. */
-  | 'bob';
+  | 'bob'
+  /** The same, and a little to the sides: it floats in one place and always shows the same side. */
+  | 'hover'
+  /** Across the page and out of view, then in again from the side where it started. */
+  | 'cross';
 
 export interface Moving {
   motion?: Motion;
   /** Seconds for one full swing. */
   period: number;
-  /** Farthest travel, as a share of the picture's width (drift, swim) or height (bob).
-      Below 0, a swimmer starts to the left. */
+  /** Farthest travel, as a share of the picture's width (drift) or height (bob, hover). */
   reach: number;
   /** Farthest turn, in degrees. */
   turn: number;

@@ -6,7 +6,7 @@ import {
 import { getDepth, subscribeDepth } from '../state/depth';
 import { sprites, type Moving, type SpriteLayer } from './layers';
 import {
-  animalsOf, faceOf, inkLevels, placeGlints, scenes, waves, type Band, type Creature, type Glints, type Rays, type Rider, type Wiggle,
+  animalsOf, crossAt, faceOf, inkLevels, placeGlints, scenes, waves, type Band, type Creature, type Glints, type Rays, type Rider, type Wiggle,
 } from './scenes';
 import { bendGlsl, lineAt, turnAt } from './streams';
 
@@ -70,9 +70,6 @@ const WARM_UP = 1;
 const SAMPLE = 3;
 /** Seconds: a gap this long is a pause, not a slow frame. */
 const STALL = 1;
-
-/** How fast a swimmer turns round: at 8 it takes a 25th of its swing, as in the stylesheet. */
-const TURN = 8;
 
 const swing = (time: number, period: number) => Math.sin((2 * Math.PI * time) / period);
 
@@ -385,8 +382,6 @@ interface PictureProps {
   /** -1 turns the picture over from left to right. */
   face?: number;
   light?: number;
-  /** A swimmer turns round at each end, unless something else carries it forward. */
-  turns?: boolean;
   z: number;
   texture: CanvasTexture | null;
   /** Where it is, at a time in seconds and an angle in radians. */
@@ -395,7 +390,7 @@ interface PictureProps {
 }
 
 /** A painted sprite or a drawn creature, and the way it moves. */
-function Picture({ layer, face = 1, light = 1, turns = true, z, texture, whereabouts, time }: PictureProps) {
+function Picture({ layer, face = 1, light = 1, z, texture, whereabouts, time }: PictureProps) {
   const mesh = useRef<Mesh>(null);
   const line = useLineUniforms(z, boxStrength);
   const uniforms = useMemo(() => {
@@ -418,17 +413,15 @@ function Picture({ layer, face = 1, light = 1, turns = true, z, texture, whereab
     if (!place(mesh.current, box, size)) return;
     const { position, rotation, scale, material } = mesh.current;
     const { motion, period, reach, turn, root, wiggle } = layer;
-    const swung = motion ? swing(t, period) : 0;
-    if (motion === 'drift' || motion === 'swim') position.x += swung * reach * box.width;
+    const swung = period > 0 ? swing(t, period) : 0;
+    const floats = motion === 'bob' || motion === 'hover';
     scale.x *= face;
-    if (motion === 'swim' && turns) {
-      const onward = TURN * Math.cos((2 * Math.PI * t) / period);
-      scale.x *= Math.min(Math.max(onward, -1), 1);
-    }
-    if (motion === 'bob') position.y += swung * reach * box.height;
+    if (motion === 'drift') position.x += swung * reach * box.width;
+    if (motion === 'hover') position.x += swing(t, 1.7 * period) * 0.8 * reach * box.width;
+    if (floats) position.y += swung * reach * box.height;
     rotation.z = heading;
     if (turn > 0) {
-      const angle = (turn * Math.PI / 180) * swing(t, motion === 'bob' ? period * 1.7 : period);
+      const angle = (turn * Math.PI / 180) * swing(t, floats ? period * 1.7 : period);
       // From the root to the middle, before and after the turn.
       const dx = (0.5 - root[0]) * box.width;
       const dy = (root[1] - 0.5) * box.height;
@@ -488,15 +481,21 @@ function Drawn({ creature, box, ...rest }: BodyProps) {
 }
 
 function Animal({ box, ...rest }: { creature: Creature; z: number; box: Box; time: Time }) {
-  return <Body box={box} whereabouts={() => ({ box, angle: 0 })} {...rest} />;
+  const { route } = rest.creature;
+  const page = useThree((state) => state.size.width);
+  const whereabouts = (seconds: number) => (
+    { box: route ? { ...box, x: crossAt(route, page, box.width, seconds) } : box, angle: 0 }
+  );
+  return <Body box={box} whereabouts={whereabouts} {...rest} />;
 }
 
 /** Follows its line from beyond one side of the page to beyond the other. */
 function Follower({ rider, band, river, z, box, time }: {
   rider: Rider; band: Band; river: Box; z: number; box: Box; time: Time;
 }) {
+  const { start, crossing } = rider.route;
   const whereabouts = (seconds: number) => {
-    const gone = (rider.start + 0.1 + seconds / rider.crossing) / 1.2;
+    const gone = (start + 0.1) / 1.2 + seconds / crossing;
     const u = (gone - Math.floor(gone)) * 1.2 - 0.1;
     const turn = turnAt(band, seconds, getDepth().metres);
     const y = (at: number) => river.y + lineAt(band, at, rider.level, turn) * river.height;
@@ -506,7 +505,7 @@ function Follower({ rider, band, river, z, box, time }: {
       angle: -Math.atan(slope),
     };
   };
-  return <Body creature={rider} turns={false} z={z} box={box} whereabouts={whereabouts} time={time} />;
+  return <Body creature={rider} z={z} box={box} whereabouts={whereabouts} time={time} />;
 }
 
 const COLUMNS = 128;

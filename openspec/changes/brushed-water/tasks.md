@@ -4,9 +4,9 @@ Make one commit or more for each part. A person can review each part alone.
 
 ## 1. Animals (BAD-76)
 
-- [ ] 1.1 In `layers.ts` and `scenes.ts`, replace `swim` with `hover` and `cross`, with the values in the table "Animals". Update the two tests and add the new one. Verify C2
-- [ ] 1.2 In `Scene.tsx`, move `cross` and `hover`, and delete the turn code. Verify C8 in canvas mode
-- [ ] 1.3 In `Sprites.tsx` and `backdrop.css`, do the same for the still version and the CSS mode. Verify C8 in CSS mode, C10, and the places of the animals that cross in C13
+- [x] 1.1 In `layers.ts` and `scenes.ts`, replace `swim` with `hover` and `cross`, with the values in the table "Animals". Update the two tests and add the new one. Verify C2
+- [x] 1.2 In `Scene.tsx`, move `cross` and `hover`, and delete the turn code. Verify C8 in canvas mode
+- [x] 1.3 In `Sprites.tsx` and `backdrop.css`, do the same for the still version and the CSS mode. Verify C8 in CSS mode, C10, and the places of the animals that cross in C13
 
 ## 2. Lines (BAD-75)
 
