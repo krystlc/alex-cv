@@ -26,7 +26,7 @@ export interface Brushed extends Flow {
   tall: number;
 }
 
-const TAU = 2 * Math.PI;
+export const TAU = 2 * Math.PI;
 
 /** Constants of the formula, shared with the shader. */
 export const FLOW = {
@@ -53,7 +53,7 @@ export function bend({ cycles, phase, bunch }: Flow, u: number, v: number, turn 
 }
 
 /** Size, waves across the box, shift for each level (or line), and speed. */
-type Ripple = readonly [size: number, cycles: number, shift: number, speed: number];
+export type Ripple = readonly [size: number, cycles: number, shift: number, speed: number];
 
 /** How a hand with a brush leaves the smooth line. Each is a sum of ripples that never meet again. */
 export const BRUSH = {
@@ -66,6 +66,12 @@ export const BRUSH = {
     of its width is gone there, and half the length of that place. `spread` and `mix` put the
     places of lines that are near each other far apart, so that they make no pattern. */
 export const LIFT = { depth: 0.94, reach: 0.022, spread: 265, mix: 12.9 } as const;
+
+/** From where to where a stroke goes, as shares of the box. Its two ends run out over this much of it. */
+export type Span = readonly [from: number, to: number];
+export const TAPER = 0.07;
+/** From outside the box to outside: no end is in view. */
+export const WHOLE: Span = [-1, 2];
 
 const ripple = (ripples: readonly Ripple[], u: number, shifted: number, turn: number) => ripples.reduce(
   (sum, [size, cycles, shift, speed]) => sum + size * Math.sin(TAU * cycles * u + shift * shifted + speed * turn), 0,
@@ -83,40 +89,27 @@ export const lift = (u: number, v: number) => {
   return 1 - LIFT.depth * Math.exp(-(((u - spread + Math.floor(spread)) / LIFT.reach) ** 2));
 };
 
+const smoothstep = (share: number) => {
+  const t = Math.min(Math.max(share, 0), 1);
+  return t * t * (3 - 2 * t);
+};
+
+/** The brush comes down where a stroke starts, and leaves the paper where it ends. */
+export const taper = (u: number, [from, to]: Span) => smoothstep((u - from) / TAPER) * smoothstep((to - u) / TAPER);
+
 /** Lines share their paint in groups of this many, so the page needs few gradients. */
 export const LOADS = 3;
 
 /** Paint in the brush, as a factor of the strength. `k` is the number of the line, modulo LOADS. */
 export const load = (u: number, k: number, turn = 0) => 0.8 + ripple(BRUSH.load, u, k, turn);
 
-const rippleGlsl = (ripples: readonly Ripple[]) => ripples.map(([size, cycles, shift, speed]) => (
-  `${size.toFixed(3)} * sin(TAU * ${cycles.toFixed(3)} * u + ${shift.toFixed(3)} * v + ${speed.toFixed(3)} * turn)`
-)).join(' + ');
+const GATHERING = FLOW.main + FLOW.detail * FLOW.detailBunch;
 
-/** The same formulas for the shader, with the uniforms they need. */
-export const streamGlsl = /* glsl */ `
-  uniform float cycles, phase, amp, bunch, turn;
-  const float TAU = ${TAU.toFixed(6)};
-  float bend(float u, float v) {
-    float x = u + ${FLOW.warp} * sin(TAU * ${FLOW.warpCycles} * u + ${FLOW.warpSpeed} * turn + phase);
-    float angle = TAU * cycles * x + phase;
-    float height = ${FLOW.calm} + ${FLOW.swell} * sin(TAU * ${FLOW.swellCycles} * u - ${FLOW.swellSpeed} * turn + phase);
-    return height * (
-      ${FLOW.main} * sin(angle + bunch * v - turn)
-      + ${FLOW.detail} * sin(${FLOW.detailCycles} * angle - ${FLOW.detailBunch} * bunch * v + ${FLOW.detailSpeed} * turn + ${FLOW.detailPhase})
-    );
-  }
-  float hand(float u, float v) { return ${rippleGlsl(BRUSH.hand)}; }
-  float press(float u, float v) { return 1.0 + ${rippleGlsl(BRUSH.press)}; }
-  float lift(float u, float v) {
-    float away = (u - fract(${LIFT.spread.toFixed(1)} * sin(${LIFT.mix} * v))) / ${LIFT.reach};
-    return 1.0 - ${LIFT.depth} * exp(-away * away);
-  }
-  float load(float u, float v) { return 0.8 + ${rippleGlsl(BRUSH.load)}; }
-`;
+/** Lines keep their order, and never cross, while this is below 1. At 0.5 they can come to half their distance. */
+export const crowding = ({ amp, bunch }: Flow) => amp * bunch * GATHERING;
 
-/** Lines keep their order, and never cross, while this is below 1. */
-export const crowding = ({ amp, bunch }: Flow) => amp * bunch * (FLOW.main + FLOW.detail * FLOW.detailBunch);
+/** The `bunch` that gives a flow this crowding. */
+export const bunchFor = (crowd: number, amp: number) => crowd / (amp * GATHERING);
 
 /** Radians the waves have moved on by. Sinking stirs the water a little as well. */
 export const turnAt = ({ period }: Flow, seconds: number, metres = 0) => (TAU * seconds) / period - metres * 0.05;
@@ -124,15 +117,21 @@ export const turnAt = ({ period }: Flow, seconds: number, metres = 0) => (TAU * 
 /** Height of the line of level `v` at `u`, as a share of the box. */
 export const lineAt = (flow: Flow, u: number, v: number, turn = 0) => v + flow.amp * bend(flow, u, v, turn);
 
+/** One line of a brush: its level, and from where to where it goes. */
+export interface Stroke {
+  v: number;
+  span: Span;
+}
+
 /** The middle of a brush line: the line of the flow, and the small bends of the hand. */
 export const brushAt = (band: Brushed, u: number, v: number, turn = 0, height = band.tall) => (
   lineAt(band, u, v, turn) + (band.rough * hand(u, v, turn)) / height
 );
 
 /** Half the width of a brush line of `width` pixels, as a share of the box. */
-export const halfAt = (band: Brushed, width: number, u: number, v: number, turn = 0, height = band.tall) => (
-  (0.5 * width * press(u, v, turn) * lift(u, v)) / height
-);
+export const halfAt = (
+  band: Brushed, width: number, u: number, { v, span }: Stroke, turn = 0, height = band.tall,
+) => (0.5 * width * press(u, v, turn) * lift(u, v) * taper(u, span)) / height;
 
 /** The drawing is this many units wide, whatever the size of its box. */
 export const UNITS = 1000;
@@ -151,19 +150,26 @@ function steps(edge: (u: number) => number, at: number[], down: number) {
 }
 
 const even = Array.from({ length: STEPS + 1 }, (_, i) => i / STEPS);
-/** Back to the left, and between the even ones: the two edges of a line never bend at the same place. */
-const between = [1, ...even.slice(1).map((u) => u - 0.5 / STEPS).reverse(), 0];
+/** Between the even ones: the two edges of a line never bend at the same place. */
+const between = even.slice(1).map((u) => u - 0.5 / STEPS);
 
-/** The middle of a line, from the left edge to the right. */
-export function linePath(band: Brushed, v: number) {
-  const { first, path } = steps((u) => brushAt(band, u, v), even, unitsDown(band));
-  return `M0 ${first}${path}`;
+/** The places of `all` that a stroke goes over in its box, and its two ends. */
+function along([from, to]: Span, all: number[]) {
+  const [left, right] = [Math.max(from, 0), Math.min(to, 1)];
+  return [left, ...all.filter((u) => u > left && u < right), right];
+}
+
+/** The middle of a line, from left to right: of an edge of a stream, or of a stroke. */
+export function linePath(band: Brushed, v: number, span = WHOLE) {
+  const at = along(span, even);
+  const { first, path } = steps((u) => brushAt(band, u, v), at, unitsDown(band));
+  return `M${at[0] * UNITS} ${first}${path}`;
 }
 
 /** A line as the shape that a brush of `width` pixels leaves: along its upper edge, and back along the lower one. */
-export function brushPath(band: Brushed, v: number, width: number) {
-  const edge = (side: 1 | -1) => (u: number) => brushAt(band, u, v) + side * halfAt(band, width, u, v);
-  const upper = steps(edge(-1), even, unitsDown(band));
-  const lower = steps(edge(1), between, unitsDown(band));
-  return `M0 ${upper.first}${upper.path}V${lower.first}${lower.path}z`;
+export function brushPath(band: Brushed, stroke: Stroke, width: number) {
+  const edge = (side: 1 | -1) => (u: number) => brushAt(band, u, stroke.v) + side * halfAt(band, width, u, stroke);
+  const upper = steps(edge(-1), along(stroke.span, even), unitsDown(band));
+  const lower = steps(edge(1), along(stroke.span, between).reverse(), unitsDown(band));
+  return `M${Math.max(stroke.span[0], 0) * UNITS} ${upper.first}${upper.path}V${lower.first}${lower.path}z`;
 }

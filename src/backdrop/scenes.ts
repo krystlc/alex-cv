@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { CENTRE, paintings, type Moving, type PaintingName } from './layers';
-import { LOADS, type Brushed, type Flow } from './streams';
+import { WHOLE, bunchFor, type Brushed, type Flow, type Stroke } from './streams';
 
 /*
  * The water, as data: one scene for each section, and the waves on the surface.
@@ -18,16 +18,12 @@ export interface Fill {
   opacity?: number;
 }
 
-/** Brush lines at even levels; the flow is what brings them together and apart. */
+/** Brush lines, from the top down. The flow is what brings them together and apart. */
 export interface Ink {
-  from: number;
-  to: number;
-  count: number;
+  lines: (Stroke & { strength: number })[];
   color: string;
   /** Pixels. */
   width: number;
-  /** Strength from the first line to the last, at even steps. */
-  fade: number[];
 }
 
 export interface Band extends Brushed {
@@ -126,34 +122,82 @@ export interface Scene {
   passer?: Look & { mirror?: boolean; /** Degrees. */ tilt?: number };
 }
 
+/** Whole lines at even levels, with their strength from the first to the last at even steps. */
+const evenly = (from: number, to: number, count: number, fade: number[]): Ink['lines'] => (
+  Array.from({ length: count }, (_, i) => {
+    const share = i / (count - 1);
+    const step = share * (fade.length - 1);
+    const low = Math.min(Math.floor(step), fade.length - 2);
+    return { v: from + (to - from) * share, span: WHOLE, strength: fade[low] + (fade[low + 1] - fade[low]) * (step - low) };
+  })
+);
+
 /** Height of all the waves at 1440 x 900, in pixels. */
 const WAVES = 270;
 
+/** One stroke on a wave: pixels below the crest line at that height, strength, and its two ends. */
+type Mark = [down: number, strength: number, from?: number, to?: number];
+
+interface Sea {
+  /** Highest place of its crest, as a share of the sea: below 0 it can go over the horizon. */
+  top: number;
+  /** Half the height of the swell, as a share of the sea. */
+  crest: number;
+  /** How near the lines come to each other: see `crowding`. */
+  crowd: number;
+  colors: [string, string];
+  ink: string;
+  marks: Mark[];
+}
+
 const wave = (
-  name: string, top: number, crest: number, [color, low]: [string, string], ink: string, cycles: number, phase: number, period: number,
+  name: string, { top, crest, crowd, colors: [color, low], ink, marks, ...flow }: Sea & Pick<Flow, 'cycles' | 'phase' | 'period'>,
 ): Band & { top: number; ink: Ink } => {
   // The highest crest touches the top of the box, and the lowest is twice as deep.
   const amp = crest / (1 - top);
+  const tall = (1 - top) * WAVES;
   return {
-    name, top, cycles, phase, amp, bunch: 1.1, period, rough: 1.2, tall: (1 - top) * WAVES,
+    name, top, ...flow, amp, bunch: bunchFor(crowd, amp), rough: 1.2, tall,
     fills: [{ at: amp, color, low }],
-    ink: { from: amp, to: amp + 0.125 / (1 - top), count: 3, color: ink, width: 2.9, fade: [0.78, 0.5, 0.3] },
+    ink: {
+      lines: marks.map(([down, strength, from = WHOLE[0], to = WHOLE[1]]) => ({ v: amp + down / tall, strength, span: [from, to] })),
+      color: ink, width: 2.9,
+    },
   };
 };
 
-/** Back to front. The cottage stands between the first two, the tugboat after the next. */
+/** Back to front. The cottage stands between the first two, the tugboat after the next. The
+    stylesheet sinks them into waves 2 and 3, from the lowest point of these: `top + 2 * crest`. */
 export const waves = [
-  { z: 10, ...wave('wave-1', 0, 0.022, ['#c9e6e1', '#9fd2cf'], '#2f7480', 2.2, 0.4, 26) },
-  { z: 12, ...wave('wave-2', 0.18, 0.025, ['#a2d6d3', '#74bfc0'], '#26697a', 1.8, 2.1, 22) },
-  { z: 14, ...wave('wave-3', 0.38, 0.02, ['#75c2c2', '#4aa7ac'], '#175868', 1.5, 4.4, 19) },
-  { z: 15, ...wave('wave-4', 0.6, 0.032, ['#4cabb0', '#2f929a'], '#104c5c', 1.3, 1.2, 16) },
+  { z: 10, ...wave('wave-1', {
+    top: -0.07, crest: 0.065, crowd: 0.58, cycles: 1.7, phase: 1.0, period: 26,
+    colors: ['#c9e6e1', '#9fd2cf'], ink: '#2f7480',
+    marks: [[0, 0.64], [19, 0.36, -1, 0.43], [31, 0.56, 0.39, 2]],
+  }) },
+  { z: 12, ...wave('wave-2', {
+    top: 0.154, crest: 0.038, crowd: 0.62, cycles: 1.6, phase: 2.3, period: 22,
+    colors: ['#a2d6d3', '#74bfc0'], ink: '#26697a',
+    marks: [[0, 0.56], [23, 0.74, -1, 0.62]],
+  }) },
+  { z: 14, ...wave('wave-3', {
+    top: 0.35, crest: 0.03, crowd: 0.6, cycles: 1.5, phase: 3.7, period: 19,
+    colors: ['#75c2c2', '#4aa7ac'], ink: '#175868',
+    marks: [[0, 0.78], [18, 0.36, 0.44, 0.8], [35, 0.6, -1, 0.52], [39, 0.44, 0.72, 2]],
+  }) },
+  { z: 15, ...wave('wave-4', {
+    top: 0.53, crest: 0.07, crowd: 0.57, cycles: 1.25, phase: 1.0, period: 16,
+    colors: ['#4cabb0', '#2f929a'], ink: '#104c5c',
+    marks: [[0, 0.52], [22, 0.76, 0.3, 2], [38, 0.4, -1, 0.46]],
+  }) },
 ];
-
-const front = wave('wave-front', 0.82, 0.034, ['#2b939b', '#23858f'], '#0d4655', 1.1, 3.3, 14);
 
 /** Drawn in HTML in every mode: a canvas lags behind fast scrolling and would show a seam.
     Its lines stay in its box, so that the waterline does not cut them. */
-export const frontWave = { ...front, ink: { ...front.ink, to: 1 - front.amp - 0.1, count: 2, fade: [0.62, 0.42] } };
+export const frontWave = wave('wave-front', {
+  top: 0.77, crest: 0.055, crowd: 0.6, cycles: 1.3, phase: 3.9, period: 14,
+  colors: ['#2b939b', '#23858f'], ink: '#0d4655',
+  marks: [[0, 0.68], [19, 0.38, 0.36, 0.8]],
+});
 
 const hover = (period: number, reach: number, turn: number) => ({ motion: 'hover', period, reach, turn, root: CENTRE }) as const;
 const cross = (heading: 1 | -1, start: number, crossing: number) => (
@@ -174,7 +218,7 @@ const quiet = { amp: 0.03, rough: 2.5, tall: 1100 } as const;
 const curtain = (id: string, ink: string, colors: string[], flow: Pick<Flow, 'cycles' | 'phase' | 'period'>): Band => ({
   name: `${id}-curtain`, amp: 0.17, bunch: 2, rough: 2, tall: 353, ...flow,
   fills: [0.18, 0.34, 0.56].map((at, i) => ({ at, color: colors[2 * i], low: colors[2 * i + 1] })),
-  ink: { from: 0.18, to: 0.98, count: 11, color: ink, width: 4.3, fade: [0.74, 0.72, 0.66, 0.58, 0.44, 0.22, 0.06] },
+  ink: { lines: evenly(0.18, 0.98, 11, [0.74, 0.72, 0.66, 0.58, 0.44, 0.22, 0.06]), color: ink, width: 4.3 },
 });
 
 export const scenes: Scene[] = [
@@ -194,7 +238,7 @@ export const scenes: Scene[] = [
     head: {
       name: 'about-head', cycles: 1.25, phase: 0.8, amp: 0.13, bunch: 1.6, period: 30, rough: 1.6, tall: 184,
       fills: [],
-      ink: { from: 0.17, to: 0.92, count: 6, color: '#0a414e', width: 3.4, fade: [0.55, 0.5, 0.4, 0.28, 0.14, 0.05] },
+      ink: { lines: evenly(0.17, 0.92, 6, [0.55, 0.5, 0.4, 0.28, 0.14, 0.05]), color: '#0a414e', width: 3.4 },
     },
     rays: {
       color: '#c9f3ea',
@@ -334,7 +378,7 @@ export const scenes: Scene[] = [
       name: 'contact-body', cycles: 0.75, phase: 1.9, amp: 0.025, bunch: 10, period: 140, rough: 1.5, tall: 760,
       // The floor itself.
       fills: [{ at: 0.88, color: '#132a35', low: '#0b1a22' }],
-      ink: { from: 0.88, to: 0.97, count: 4, color: '#010408', width: 3.4, fade: [0.9, 0.7, 0.6] },
+      ink: { lines: evenly(0.88, 0.97, 4, [0.9, 0.7, 0.6]), color: '#010408', width: 3.4 },
     },
     far: [
       { name: 'floor-far-kelp-1', painting: 'kelp-right', opacity: 0.3, mirror: true, ...sway, wiggle: { ...stem, period: 23 } },
@@ -372,16 +416,6 @@ export const rayAt = ({ beams }: Rays, angle: number) => beams.reduce((sum, beam
 export const animalsOf = ({ riders = [], far = [], creatures = [] }: Scene): Creature[] => [...riders, ...far, ...creatures];
 
 export const sceneOf = (id: string) => scenes.find((scene) => scene.id === id)!;
-
-/** The level of each line of ink, its strength, and which paint it has: see LOADS. */
-export function inkLevels({ from, to, count, fade }: Ink) {
-  return Array.from({ length: count }, (_, i) => {
-    const share = count > 1 ? i / (count - 1) : 0;
-    const step = share * (fade.length - 1);
-    const low = Math.min(Math.floor(step), fade.length - 2);
-    return { v: from + (to - from) * share, strength: fade[low] + (fade[low + 1] - fade[low]) * (step - low), paint: i % LOADS };
-  });
-}
 
 /** Colours of a section, for the stylesheet. */
 export function sceneStyle(id: string) {

@@ -3,7 +3,7 @@ import { CreatureDrawing } from './creatures';
 import { paintings, sprites, type Moving, type Painting, type SpriteLayer } from './layers';
 import { SpecMode } from './mode';
 import {
-  faceOf, frontWave, inkLevels, rayAt, sceneOf, waves, type Band, type Creature, type Look, type Rays as Light, type Rider, type Route,
+  faceOf, frontWave, rayAt, sceneOf, waves, type Band, type Creature, type Look, type Rays as Light, type Rider, type Route,
 } from './scenes';
 import { LOADS, UNITS, brushPath, lineAt, linePath, load, unitsDown } from './streams';
 
@@ -97,11 +97,11 @@ function BandDrawing({ band, className, style, front }: {
       ))}
       {ink && (
         <g className="ink">
-          {inkLevels(ink).map(({ v, strength, paint }) => {
-            const color = `url(#${name}-load-${paint})`;
+          {ink.lines.map(({ strength, ...stroke }, i) => {
+            const color = `url(#${name}-load-${i % LOADS})`;
             return spec
-              ? <path key={v} fill="none" stroke={color} strokeOpacity={alpha(strength)} d={linePath(band, v)} />
-              : <path key={v} fill={color} fillOpacity={alpha(strength)} d={brushPath(band, v, ink.width)} />;
+              ? <path key={i} fill="none" stroke={color} strokeOpacity={alpha(strength)} d={linePath(band, stroke.v, stroke.span)} />
+              : <path key={i} fill={color} fillOpacity={alpha(strength)} d={brushPath(band, stroke, ink.width)} />;
           })}
         </g>
       )}

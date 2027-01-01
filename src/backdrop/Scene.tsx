@@ -6,9 +6,10 @@ import {
 import { getDepth, subscribeDepth } from '../state/depth';
 import { sprites, type Moving, type SpriteLayer } from './layers';
 import {
-  animalsOf, crossAt, faceOf, inkLevels, scenes, waves, type Band, type Creature, type Rays, type Rider, type Wiggle,
+  animalsOf, crossAt, faceOf, scenes, waves, type Band, type Creature, type Rays, type Rider, type Wiggle,
 } from './scenes';
-import { lineAt, streamGlsl, turnAt, type Flow } from './streams';
+import { streamGlsl } from './streamGlsl';
+import { LOADS, lineAt, turnAt, type Flow } from './streams';
 
 /*
  * The backdrop on a canvas. This is the only file that imports three.js or
@@ -146,15 +147,16 @@ const inkVertex = /* glsl */ `
   uniform vec2 size;
   uniform float width, rough, edge;
   attribute float level, shade, paint;
+  attribute vec2 span;
   varying float vAcross, vHalf, vShown;
   vec2 at(float u) {
     return vec2(u, level + amp * bend(u, level)) * size + vec2(0.0, rough * hand(u, level));
   }
   void main() {
-    float u = position.x;
+    float u = mix(max(span.x, 0.0), min(span.y, 1.0), position.x);
     vec2 here = at(u);
     vec2 along = normalize(at(u + 0.001) - at(u - 0.001));
-    vHalf = 0.5 * width * (edge > 0.5 ? press(u, level) * lift(u, level) : 1.0);
+    vHalf = 0.5 * width * (edge > 0.5 ? press(u, level) * lift(u, level) * taper(u, span) : 1.0);
     vAcross = position.y * (vHalf + 1.0);
     vShown = shade * load(u, paint);
     vec2 place = (here + vec2(-along.y, along.x) * vAcross) / size;
@@ -167,7 +169,9 @@ const inkFragment = /* glsl */ `
   uniform float edge;
   varying float vAcross, vHalf, vShown;
   void main() {
-    float shown = vShown * clamp((vHalf + edge - abs(vAcross)) / (2.0 * edge), 0.0, 1.0);
+    // How much of this pixel is between the two sides: nothing where the line has no width.
+    vec2 sides = clamp((vHalf + vec2(vAcross, -vAcross)) / (2.0 * edge) + 0.5, 0.0, 1.0);
+    float shown = vShown * (sides.x + sides.y - 1.0);
     gl_FragColor = vec4(color * shown, shown);
   }
 `;
@@ -530,9 +534,9 @@ function Stream({ band, z, box, time }: { band: Band; z: number; box: Box; time:
     sides: [0, 1],
     values: { level: [at], top: [...rgb(color), opacity], low: [...rgb(low), opacity] },
   })));
-  const strokes = useStrips(() => (ink ? inkLevels(ink) : []).map(({ v, strength, paint }) => ({
+  const strokes = useStrips(() => (ink?.lines ?? []).map(({ v, span, strength }, i) => ({
     sides: [-1, 1],
-    values: { level: [v], shade: [strength], paint: [paint] },
+    values: { level: [v], span: [...span], shade: [strength], paint: [i % LOADS] },
   })));
   const line = useLineUniforms(z, faintStrength);
   // One set of numbers for both meshes. The ink keeps its own strengths.

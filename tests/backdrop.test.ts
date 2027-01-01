@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { after, before, test } from 'node:test'
 import { createServer, type ViteDevServer } from 'vite'
 import type { Band } from '../src/backdrop/scenes.ts'
+import type { Stroke } from '../src/backdrop/streams.ts'
 
 // The drawing rules that the still version and the canvas share.
 let server: ViteDevServer
@@ -31,10 +32,13 @@ const allBands = () => [
   ...data.scenes.flatMap(({ curtain, body, head }) => [curtain, body, head].filter((band) => band !== undefined)),
 ]
 
-const levelsOf = ({ ink }: Band) => (ink ? data.inkLevels(ink).map(({ v }) => v) : [])
+const levelsOf = ({ ink }: Band) => (ink ? ink.lines.map(({ v }) => v) : [])
+
+/** Is the brush on the paper here? */
+const drawn = ({ span: [from, to] }: Stroke, u: number) => u >= from && u <= to
 
 /** Each band with lines, at the usual height of its box and at the height in the lowest window. */
-const withLines = () => allBands().filter(({ ink }) => ink && ink.to - ink.from > 0).map((band) => ({
+const withLines = () => allBands().filter(({ ink }) => ink).map((band) => ({
   band,
   ink: band.ink!,
   heights: [band.tall, 'top' in band ? (1 - Number(band.top)) * 192 : band.name.endsWith('head') ? 114 : band.name.endsWith('curtain') ? 224 : band.tall],
@@ -58,21 +62,53 @@ test('no line ever crosses the next one, or leaves the reach of its band', () =>
 
 test('brush lines never touch', () => {
   for (const { band, ink, heights } of withLines()) {
-    const levels = levelsOf(band)
     for (const height of heights) {
       for (let seconds = 0; seconds <= 400; seconds += 8) {
         const turn = streams.turnAt(band, seconds)
         for (let u = 0; u <= 1; u += 0.01) {
-          const edge = (v: number, side: number) => height * (
-            streams.brushAt(band, u, v, turn, height) + side * streams.halfAt(band, ink.width, u, v, turn, height)
+          const edge = (line: Stroke, side: number) => height * (
+            streams.brushAt(band, u, line.v, turn, height) + side * streams.halfAt(band, ink.width, u, line, turn, height)
           )
-          for (let i = 1; i < levels.length; i++) {
-            const gap = edge(levels[i], -1) - edge(levels[i - 1], 1)
+          const lines = ink.lines.filter((line) => drawn(line, u))
+          for (let i = 1; i < lines.length; i++) {
+            const gap = edge(lines[i], -1) - edge(lines[i - 1], 1)
             assert.ok(gap >= 2, `${band.name}, ${height}px high: ${gap.toFixed(1)}px after line ${i} at ${u.toFixed(2)}, ${seconds}s`)
           }
         }
       }
     }
+  }
+})
+
+test('the lines of the sea come together and go apart, as in the curtains', () => {
+  for (const wave of [...data.waves, data.frontWave]) {
+    const { lines } = wave.ink
+    const changes: number[] = []
+    for (let seconds = 0; seconds < 400; seconds += 8) {
+      const turn = streams.turnAt(wave, seconds)
+      // Only the first two: the others can be too short, or behind the next wave.
+      const gaps = Array.from({ length: 101 }, (_, i) => i / 100).filter((u) => drawn(lines[1], u))
+        .map((u) => streams.brushAt(wave, u, lines[1].v, turn) - streams.brushAt(wave, u, lines[0].v, turn))
+      const mean = gaps.reduce((sum, gap) => sum + gap, 0) / gaps.length
+      changes.push(Math.sqrt(gaps.reduce((sum, gap) => sum + (gap - mean) ** 2, 0) / gaps.length) / mean)
+    }
+    const change = changes.reduce((sum, one) => sum + one, 0) / changes.length
+    assert.ok(change >= 0.12, `${wave.name}: ${(100 * change).toFixed(0)}%`)
+  }
+  // No two waves have the same lines.
+  const looks = [...data.waves, data.frontWave].map(({ tall, ink }) => (
+    ink.lines.map(({ v, strength }) => `${Math.round((v - ink.lines[0].v) * tall)}:${strength}`).join(' ')
+  ))
+  assert.equal(new Set(looks).size, looks.length)
+})
+
+test('the island and the boat stand on the lowest point of their waves', async () => {
+  const css = await readFile(new URL('../src/backdrop/backdrop.css', import.meta.url), 'utf8')
+  for (const [name, wave] of [['cliff-cottage', data.waves[1]], ['tugboat', data.waves[2]]] as const) {
+    const places = [...css.matchAll(new RegExp(`\\[data-layer='${name}'\\] \\{[^}]*?top: calc\\((\\d+)cqh`, 'g'))].map(([, at]) => Number(at))
+    assert.ok(places.length > 0, name)
+    const lowest = 100 * (wave.top + 2 * wave.fills[0].at * (1 - wave.top))
+    for (const at of places) assert.ok(at >= lowest - 0.1 && at <= lowest + 1.1, `${name}: ${at} and ${lowest.toFixed(1)}`)
   }
 })
 
@@ -93,15 +129,17 @@ function pointsOf(path: string, band: Band) {
 
 test('the brush of the page is the formula', () => {
   for (const { band, ink } of withLines()) {
-    for (const v of levelsOf(band)) {
-      const points = pointsOf(streams.brushPath(band, v, ink.width), band)
+    for (const line of ink.lines) {
+      const { v, span } = line
+      const [from, to] = [Math.max(span[0], 0), Math.min(span[1], 1)]
+      const points = pointsOf(streams.brushPath(band, line, ink.width), band)
       const back = points.findIndex(([u], i) => i > 0 && u === points[i - 1][0])
-      assert.deepEqual([points[0][0], points[back][0], points.at(-1)![0]], [0, 1, 0], band.name)
+      assert.deepEqual([points[0][0], points[back][0], points.at(-1)![0]], [from, to, from], band.name)
       points.forEach(([u, y], i) => {
-        const edge = streams.brushAt(band, u, v) + (i < back ? -1 : 1) * streams.halfAt(band, ink.width, u, v)
+        const edge = streams.brushAt(band, u, v) + (i < back ? -1 : 1) * streams.halfAt(band, ink.width, u, line)
         assert.ok(Math.abs(y - edge) * band.tall <= 0.3, `${band.name}, ${v} at ${u}`)
       })
-      for (const [u, y] of pointsOf(streams.linePath(band, v), band)) {
+      for (const [u, y] of pointsOf(streams.linePath(band, v, span), band)) {
         assert.ok(Math.abs(y - streams.brushAt(band, u, v)) * band.tall <= 0.3, `${band.name}, ${v} at ${u}`)
       }
     }
@@ -111,11 +149,11 @@ test('the brush of the page is the formula', () => {
 test('no line crosses the waterline', () => {
   const nearest = (name: string, edge: 0 | 1) => {
     const { band, ink, heights } = withLines().find((one) => one.band.name === name)!
-    return Math.min(...heights.flatMap((height) => levelsOf(band).flatMap((v) => (
+    return Math.min(...heights.flatMap((height) => ink.lines.flatMap((line) => (
       Array.from({ length: 41 }, (_, j) => streams.turnAt(band, j * 10)).flatMap((turn) => (
-        Array.from({ length: 101 }, (_, i) => {
-          const half = streams.halfAt(band, ink.width, i / 100, v, turn, height)
-          return height * (Math.abs(edge - streams.brushAt(band, i / 100, v, turn, height)) - half)
+        Array.from({ length: 101 }, (_, i) => i / 100).filter((u) => drawn(line, u)).map((u) => {
+          const half = streams.halfAt(band, ink.width, u, line, turn, height)
+          return height * (Math.abs(edge - streams.brushAt(band, u, line.v, turn, height)) - half)
         })
       ))
     ))))
