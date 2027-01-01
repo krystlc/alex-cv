@@ -156,7 +156,7 @@ data, and the still version and the canvas both draw from it.
 | Layer | Placement | Motion |
 |---|---|---|
 | Clouds 1-3 | Right of the hero text; on phones, between text and waves | Drift within a fixed range, never behind text or the rail |
-| Waves 1-4, plus front wave | Bottom 30% of the hero | Same formula and brush as the streams; the front wave sways |
+| Waves 1-4, plus front wave | Bottom 30% of the hero; crests of wave 1 go a little over it | Same formula and brush as the streams. Each wave has its own swell and its own strokes, which start and end, with quiet water between them. The front wave sways |
 | Cottage | Far right, between waves 1 and 2 | None |
 | Tugboat | Between waves 2 and 3 | `Math.sin(t)` bob and slight tilt |
 
