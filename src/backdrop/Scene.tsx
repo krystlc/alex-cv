@@ -642,8 +642,13 @@ function measure() {
   const found: Record<string, Box> = {};
   for (const el of document.querySelectorAll<HTMLElement>('[data-layer]')) {
     const { left, top, width, height } = el.getBoundingClientRect();
+    // The browser puts the box of an SVG or a picture on whole pixels of the screen.
+    const snap = (value: number) => Math.round(value * devicePixelRatio) / devicePixelRatio;
+    const y = snap(top + window.scrollY);
     // The inline value: SPEC MODE overrides the computed one.
-    found[el.dataset.layer!] = { x: left, y: top + window.scrollY, width, height, opacity: Number(el.style.opacity || 1) };
+    found[el.dataset.layer!] = {
+      x: left, y, width, height: snap(top + window.scrollY + height) - y, opacity: Number(el.style.opacity || 1),
+    };
   }
   return found;
 }
