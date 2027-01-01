@@ -155,7 +155,7 @@ test('the brush of the page is the formula', () => {
   }
 })
 
-test('no line crosses the waterline', () => {
+test('no line comes near the waterline', () => {
   const nearest = (name: string, edge: 0 | 1) => {
     const { band, ink, heights } = withLines().find((one) => one.band.name === name)!
     return Math.min(...heights.flatMap((height) => ink.lines.flatMap((line) => (
@@ -167,8 +167,9 @@ test('no line crosses the waterline', () => {
       ))
     ))))
   }
-  assert.ok(nearest('wave-front', 1) > 0, 'front wave')
-  assert.ok(nearest('about-head', 0) > 0, 'head of About')
+  // Nearer ones show as a dark band along it in a low window.
+  assert.ok(nearest('wave-front', 1) >= 3, `front wave: ${nearest('wave-front', 1).toFixed(1)}px`)
+  assert.ok(nearest('about-head', 0) >= 3, `head of About: ${nearest('about-head', 0).toFixed(1)}px`)
 })
 
 test('every curtain ends in the colour of the section it opens', () => {

@@ -239,7 +239,7 @@ export const scenes: Scene[] = [
     head: {
       name: 'about-head', cycles: 1.25, phase: 0.8, amp: 0.13, bunch: 1.6, period: 30, rough: 1.6, tall: 184,
       fills: [],
-      ink: { lines: evenly(0.17, 0.92, 6, [0.55, 0.5, 0.4, 0.28, 0.14, 0.05]), color: '#0a414e', width: 3.4 },
+      ink: { lines: evenly(0.21, 0.92, 6, [0.55, 0.5, 0.4, 0.28, 0.14, 0.05]), color: '#0a414e', width: 3.4 },
     },
     rays: {
       color: '#c9f3ea',
