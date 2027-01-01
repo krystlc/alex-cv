@@ -8,7 +8,7 @@ import { sprites, type Moving, type SpriteLayer } from './layers';
 import {
   animalsOf, crossAt, faceOf, inkLevels, placeGlints, scenes, waves, type Band, type Creature, type Glints, type Rays, type Rider, type Wiggle,
 } from './scenes';
-import { bendGlsl, lineAt, turnAt } from './streams';
+import { lineAt, streamGlsl, turnAt, type Flow } from './streams';
 
 /*
  * The backdrop on a canvas. This is the only file that imports three.js or
@@ -115,14 +115,15 @@ const spriteFragment = /* glsl */ `
 /* Bands: `position` holds a place along the line, not on the page. */
 
 const fillVertex = /* glsl */ `
-  ${bendGlsl}
+  ${streamGlsl}
   uniform vec2 size;
+  uniform float rough;
   attribute vec4 top, low;
   attribute float level;
   varying vec4 vTop, vLow;
   varying float vBelow, vShare;
   void main() {
-    float crest = level + amp * bend(position.x, level);
+    float crest = level + amp * bend(position.x, level) + rough * hand(position.x, level) / size.y;
     float y = mix(crest, 1.0, position.y);
     vTop = top;
     vLow = low;
@@ -143,23 +144,21 @@ const fillFragment = /* glsl */ `
 `;
 
 const inkVertex = /* glsl */ `
-  ${bendGlsl}
+  ${streamGlsl}
   uniform vec2 size;
-  uniform float width;
-  attribute float level;
-  attribute vec2 strength;
+  uniform float width, rough, edge;
+  attribute float level, shade, paint;
   varying float vAcross, vHalf, vShown;
   vec2 at(float u) {
-    return vec2(u, level + amp * bend(u, level)) * size;
+    return vec2(u, level + amp * bend(u, level)) * size + vec2(0.0, rough * hand(u, level));
   }
   void main() {
     float u = position.x;
     vec2 here = at(u);
     vec2 along = normalize(at(u + 0.001) - at(u - 0.001));
-    // A brush is never quite even.
-    vHalf = 0.5 * width * (1.0 + 0.3 * sin(9.0 * u + 40.0 * level));
+    vHalf = 0.5 * width * (edge > 0.5 ? press(u, level) * lift(u, level) : 1.0);
     vAcross = position.y * (vHalf + 1.0);
-    vShown = mix(strength.y, strength.x, smoothstep(0.0, 0.12, min(u, 1.0 - u)));
+    vShown = shade * load(u, paint);
     vec2 place = (here + vec2(-along.y, along.x) * vAcross) / size;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(place.x - 0.5, 0.5 - place.y, 0.0, 1.0);
   }
@@ -167,15 +166,16 @@ const inkVertex = /* glsl */ `
 
 const inkFragment = /* glsl */ `
   uniform vec3 color;
+  uniform float edge;
   varying float vAcross, vHalf, vShown;
   void main() {
-    float shown = vShown * clamp(vHalf + 0.5 - abs(vAcross), 0.0, 1.0);
+    float shown = vShown * clamp((vHalf + edge - abs(vAcross)) / (2.0 * edge), 0.0, 1.0);
     gl_FragColor = vec4(color * shown, shown);
   }
 `;
 
 const glintVertex = /* glsl */ `
-  ${bendGlsl}
+  ${streamGlsl}
   attribute vec4 patchBox; // x, y, length, thickness
   attribute float light;
   varying float vShown, vSide;
@@ -508,7 +508,8 @@ function Follower({ rider, band, river, z, box, time }: {
   return <Body creature={rider} z={z} box={box} whereabouts={whereabouts} time={time} />;
 }
 
-const COLUMNS = 128;
+/** Enough for the smallest bends of a line. */
+const COLUMNS = 192;
 
 interface Strip {
   /** The two edges of the strip. */
@@ -549,41 +550,42 @@ function useStrips(make: () => Strip[]) {
   return geometry;
 }
 
-function flowUniforms({ cycles, phase, amp, bunch }: Pick<Band, 'cycles' | 'phase' | 'amp' | 'bunch'>) {
+function flowUniforms({ cycles, phase, amp, bunch }: Flow) {
   return {
     cycles: { value: cycles }, phase: { value: phase }, amp: { value: amp }, bunch: { value: bunch },
     turn: { value: 0 }, size: { value: [1, 1] },
   };
 }
 
-/** The shades of a band, and the ink lines over them. */
+/** The shades of a band, and the brush lines over them. */
 function Stream({ band, z, box, time }: { band: Band; z: number; box: Box; time: Time }) {
+  const { fills, ink } = band;
   const shades = useRef<Mesh>(null);
   const lines = useRef<Mesh>(null);
-  const shapes = useStrips(() => band.fills.map(({ at, color, low = color, opacity = 1 }) => ({
+  const shapes = useStrips(() => fills.map(({ at, color, low = color, opacity = 1 }) => ({
     sides: [0, 1],
     values: { level: [at], top: [...rgb(color), opacity], low: [...rgb(low), opacity] },
   })));
-  const strokes = useStrips(() => inkLevels(band.ink).map(({ v, middle, side }) => ({
+  const strokes = useStrips(() => (ink ? inkLevels(ink) : []).map(({ v, strength, paint }) => ({
     sides: [-1, 1],
-    values: { level: [v], strength: [middle, side] },
+    values: { level: [v], shade: [strength], paint: [paint] },
   })));
   const line = useLineUniforms(z, faintStrength);
   // One set of numbers for both meshes. The ink keeps its own strengths.
   const uniforms = useMemo(() => ({
     ...flowUniforms(band),
-    color: { value: line ? line.line.value : rgb(band.ink.color) },
-    width: { value: line ? 1 : band.ink.width },
+    rough: { value: band.rough },
+    color: { value: line ? line.line.value : rgb(ink?.color ?? '#000000') },
+    width: { value: line ? 1 : ink?.width ?? 0 },
+    // How soft the two sides of a line are, in pixels. SPEC MODE has even lines.
+    edge: { value: line ? 0.5 : 0.8 },
     ...line,
-  }), [band, line]);
+  }), [band, ink, line]);
 
   useFrame(({ size }) => {
-    if (!shades.current || !lines.current) return;
-    lines.current.visible = place(shades.current, box, size);
-    if (!lines.current.visible) return;
-    place(lines.current, box, size);
-    for (const { material } of [shades.current, lines.current]) {
-      const { uniforms: live } = material as ShaderMaterial;
+    for (const mesh of [shades.current, lines.current]) {
+      if (!mesh || !place(mesh, box, size)) continue;
+      const { uniforms: live } = mesh.material as ShaderMaterial;
       live.turn.value = turnAt(band, time.current, getDepth().metres);
       live.size.value = [box.width, box.height];
     }
@@ -591,26 +593,30 @@ function Stream({ band, z, box, time }: { band: Band; z: number; box: Box; time:
 
   return (
     <>
-      <mesh ref={shades} geometry={shapes} renderOrder={z} frustumCulled={false}>
-        <shaderMaterial
-          key={lookOf(line)}
-          vertexShader={fillVertex}
-          fragmentShader={line ? fillLineFragment : fillFragment}
-          uniforms={uniforms}
-          side={DoubleSide}
-          {...blending}
-        />
-      </mesh>
-      <mesh ref={lines} geometry={strokes} renderOrder={z + 0.1} frustumCulled={false}>
-        <shaderMaterial
-          key={lookOf(line)}
-          vertexShader={inkVertex}
-          fragmentShader={inkFragment}
-          uniforms={uniforms}
-          side={DoubleSide}
-          {...blending}
-        />
-      </mesh>
+      {fills.length > 0 && (
+        <mesh ref={shades} geometry={shapes} renderOrder={z} frustumCulled={false}>
+          <shaderMaterial
+            key={lookOf(line)}
+            vertexShader={fillVertex}
+            fragmentShader={line ? fillLineFragment : fillFragment}
+            uniforms={uniforms}
+            side={DoubleSide}
+            {...blending}
+          />
+        </mesh>
+      )}
+      {ink && (
+        <mesh ref={lines} geometry={strokes} renderOrder={z + 0.1} frustumCulled={false}>
+          <shaderMaterial
+            key={lookOf(line)}
+            vertexShader={inkVertex}
+            fragmentShader={inkFragment}
+            uniforms={uniforms}
+            side={DoubleSide}
+            {...blending}
+          />
+        </mesh>
+      )}
     </>
   );
 }
@@ -678,7 +684,7 @@ function Sparkle({ glints, z, box, time }: { glints: Glints; z: number; box: Box
 }
 
 function Water({ index, boxes, time }: { index: number; boxes: Record<string, Box>; time: Time }) {
-  const { curtain, riders = [], body, rays, glints, far = [], creatures = [] } = scenes[index];
+  const { curtain, riders = [], body, head, rays, glints, far = [], creatures = [] } = scenes[index];
   const z = FIRST_SCENE + index * SCENE_STEP;
   const animals = (list: Creature[], from: number) => list.map((creature, i) => boxes[creature.name] && (
     <Animal key={creature.name} creature={creature} z={from + i / 100} box={boxes[creature.name]} time={time} />
@@ -692,6 +698,7 @@ function Water({ index, boxes, time }: { index: number; boxes: Record<string, Bo
       {rays && boxes.rays && <Sun rays={rays} z={z + 1.5} box={boxes.rays} time={time} />}
       {animals(far, z + 1.7)}
       {body && boxes[body.name] && <Stream band={body} z={z + 2} box={boxes[body.name]} time={time} />}
+      {head && boxes[head.name] && <Stream band={head} z={z + 2.5} box={boxes[head.name]} time={time} />}
       {glints && boxes.glints && <Sparkle glints={glints} z={z + 3} box={boxes.glints} time={time} />}
       {animals(creatures, z + 4)}
     </>

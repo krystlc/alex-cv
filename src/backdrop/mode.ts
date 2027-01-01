@@ -1,7 +1,10 @@
-import { useSyncExternalStore } from 'react';
+import { createContext, useSyncExternalStore } from 'react';
 
 /** `static`: nothing moves. `css`: the HTML drawings move. `r3f`: a canvas replaces them. */
 export type Mode = 'static' | 'css' | 'r3f';
+
+/** SPEC MODE is on: the HTML drawings show each brush line as one thin line. */
+export const SpecMode = createContext(false);
 
 const SLOW_KEY = 'backdrop-slow';
 const queries = ['(prefers-reduced-motion: reduce)', '(pointer: coarse)', '(max-width: 767.98px)'];

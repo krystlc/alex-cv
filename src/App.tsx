@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Backdrop } from './backdrop/Backdrop';
+import { SpecMode } from './backdrop/mode';
 import { About } from './ui/About';
 import { Experience } from './ui/Experience';
 import { Footer } from './ui/Footer';
@@ -22,7 +23,7 @@ export default function App() {
   }, []);
 
   return (
-    <>
+    <SpecMode value={SpecOverlay !== null}>
       <Backdrop spec={SpecOverlay !== null} />
       <NavBar specOpen={SpecOverlay !== null} onSpecChange={showOverlay} />
       <main>
@@ -37,6 +38,6 @@ export default function App() {
       </main>
       <Footer />
       {SpecOverlay && <SpecOverlay onClose={() => showOverlay(null)} />}
-    </>
+    </SpecMode>
   );
 }

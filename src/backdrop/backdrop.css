@@ -82,6 +82,26 @@
   height: auto;
 }
 
+/* The grain of the paper, over the canvas and below the text. Most of it is darker than the
+   water: light grain would be too strong on dark water, and weaken the contrast of the text. */
+.hero::after,
+.depths::after,
+.footer::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='512'%3E%3Cfilter id='g' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.83' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='discrete' tableValues='0 1'/%3E%3CfeFuncG type='discrete' tableValues='0 1'/%3E%3CfeFuncB type='discrete' tableValues='0 1'/%3E%3CfeFuncA type='table' tableValues='.1 0 .045'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='512' height='512' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 512px;
+}
+
+/* The sky has no grain. */
+.hero::after {
+  top: auto;
+  height: var(--waves);
+  mask-image: linear-gradient(transparent, #000 3rem);
+}
+
 /* Clouds: between the text and the waves, or beside the text where there is room. */
 
 [data-layer='cloud-1'] {
@@ -125,10 +145,20 @@
   pointer-events: none;
 }
 
+/* No `transform` here: the sway uses it. On a phone the box keeps a width of its own,
+   because the small bends of the lines would be too near each other. */
 .wave {
+  --wide: max(108%, 64rem);
   position: absolute;
-  left: -4%;
-  width: 108%;
+  left: 50%;
+  width: var(--wide);
+  margin-left: calc(-0.5 * var(--wide));
+}
+
+/* A brush line on a crest rises a little over the box. */
+.wave,
+.band {
+  overflow: visible;
 }
 
 /* Both are sunk into the wave in front, measured from its lowest point: the
@@ -175,6 +205,16 @@
   width: max(100%, 64rem);
   height: 100%;
   transform: translateX(-50%);
+}
+
+/* The open water above the text of About. */
+.head {
+  height: calc(1.02 * var(--calm));
+}
+
+/* Wet edges. The canvas has them too. */
+.ink {
+  filter: blur(0.9px);
 }
 
 .ink path {
@@ -582,7 +622,8 @@
   }
 
   [data-layer='deep-far-barracuda'] {
-    --w: clamp(6rem, 9vw, 9rem);
+    /* In a low window there is less water above the title. */
+    --w: min(clamp(6rem, 9vw, 9rem), var(--calm));
     top: calc(0.6 * var(--calm));
   }
 
@@ -594,7 +635,7 @@
   }
 
   [data-layer='dusk-far-barracuda'] {
-    --w: clamp(7rem, 11vw, 12rem);
+    --w: min(clamp(7rem, 11vw, 12rem), 1.1 * var(--calm));
     top: calc(0.55 * var(--calm));
   }
 
@@ -821,6 +862,10 @@
   --spec-line: var(--spec-sky);
 }
 
+[data-spec] :is(.hero, .depths, .footer)::after {
+  display: none;
+}
+
 /* An outline takes no room, so every box keeps its place. */
 [data-spec] :is(.sprite, .passer__body) {
   outline: 1px solid var(--spec-line);
@@ -853,6 +898,7 @@
 }
 
 [data-spec] .ink {
+  filter: none;
   stroke: var(--spec-line);
   stroke-width: 1;
 }

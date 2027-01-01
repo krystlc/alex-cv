@@ -1,11 +1,12 @@
-import type { CSSProperties, ComponentProps } from 'react';
+import { useContext, type CSSProperties, type ComponentProps } from 'react';
 import { CreatureDrawing } from './creatures';
 import { paintings, sprites, type Moving, type Painting, type SpriteLayer } from './layers';
+import { SpecMode } from './mode';
 import {
   faceOf, frontWave, inkLevels, placeGlints, sceneOf, waves, type Band, type Creature, type Glints as Patches,
   type Look, type Rays as Light, type Rider, type Route,
 } from './scenes';
-import { UNITS, lineAt, linePath } from './streams';
+import { LOADS, UNITS, brushPath, lineAt, linePath, load, unitsDown } from './streams';
 
 /*
  * The backdrop as plain HTML. It is in the prerendered page, so it needs no
@@ -50,10 +51,10 @@ function Sprite(layer: SpriteLayer) {
   );
 }
 
-/** Lines that are fainter in the middle of the page than at its sides. */
-const share = (middle: number, side: number) => Math.round((middle / side) * 5) * 20;
+/** The paint along a line, from left to right, at even steps. */
+const PAINT_STOPS = 16;
 
-/** Shades and ink lines. It fills its box, whatever the shape of that. */
+/** Shades and brush lines. It fills its box, whatever the shape of that. */
 function BandDrawing({ band, className, style, front }: {
   band: Band;
   className: string;
@@ -61,13 +62,13 @@ function BandDrawing({ band, className, style, front }: {
   front?: boolean;
 }) {
   const { name, fills, ink } = band;
-  const lines = inkLevels(ink);
-  const shares = [...new Set(lines.map(({ middle, side }) => share(middle, side)))].filter((value) => value < 100);
+  const spec = useContext(SpecMode);
+  const down = unitsDown(band);
   return (
     <svg
       className={className}
       data-layer={front ? undefined : name}
-      viewBox={`0 0 ${UNITS} ${UNITS}`}
+      viewBox={`0 0 ${UNITS} ${down}`}
       preserveAspectRatio="none"
       style={style}
     >
@@ -78,12 +79,11 @@ function BandDrawing({ band, className, style, front }: {
             <stop offset="1" stopColor={low} />
           </linearGradient>
         ))}
-        {shares.map((value) => (
-          <linearGradient key={value} id={`${name}-ink-${value}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={UNITS} y2="0">
-            <stop stopColor={ink.color} />
-            <stop offset="0.12" stopColor={ink.color} stopOpacity={value / 100} />
-            <stop offset="0.88" stopColor={ink.color} stopOpacity={value / 100} />
-            <stop offset="1" stopColor={ink.color} />
+        {ink && Array.from({ length: LOADS }, (_, k) => (
+          <linearGradient key={k} id={`${name}-load-${k}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={UNITS} y2="0">
+            {Array.from({ length: PAINT_STOPS + 1 }, (_, j) => (
+              <stop key={j} offset={j / PAINT_STOPS} stopColor={ink.color} stopOpacity={alpha(load(j / PAINT_STOPS, k))} />
+            ))}
           </linearGradient>
         ))}
       </defs>
@@ -92,22 +92,20 @@ function BandDrawing({ band, className, style, front }: {
           key={i}
           fill={low ? `url(#${name}-${i})` : color}
           fillOpacity={opacity}
-          d={`${linePath(band, at)}V${UNITS}H0Z`}
+          // One under another ends a little higher, or its color shows as a thin line at the bottom.
+          d={`${linePath(band, at)}V${low && i < fills.length - 1 ? down - 8 : down}H0Z`}
         />
       ))}
-      <g className="ink" fill="none" stroke={ink.color} strokeWidth={ink.width}>
-        {lines.map(({ v, middle, side }) => {
-          const value = share(middle, side);
-          return (
-            <path
-              key={v}
-              stroke={value < 100 ? `url(#${name}-ink-${value})` : undefined}
-              strokeOpacity={side.toFixed(2)}
-              d={linePath(band, v)}
-            />
-          );
-        })}
-      </g>
+      {ink && (
+        <g className="ink">
+          {inkLevels(ink).map(({ v, strength, paint }) => {
+            const color = `url(#${name}-load-${paint})`;
+            return spec
+              ? <path key={v} fill="none" stroke={color} strokeOpacity={alpha(strength)} d={linePath(band, v)} />
+              : <path key={v} fill={color} fillOpacity={alpha(strength)} d={brushPath(band, v, ink.width)} />;
+          })}
+        </g>
+      )}
     </svg>
   );
 }
@@ -258,7 +256,7 @@ function GlintDrawing({ glints }: { glints: Patches }) {
 
 /** Goes inside a section: its water, and what lives in it. */
 export function Water({ scene }: { scene: string }) {
-  const { curtain, riders = [], body, rays, glints, far = [], creatures = [] } = sceneOf(scene);
+  const { curtain, riders = [], body, head, rays, glints, far = [], creatures = [] } = sceneOf(scene);
   return (
     <div className="water" aria-hidden="true">
       {curtain && (
@@ -270,6 +268,7 @@ export function Water({ scene }: { scene: string }) {
       {rays && <RayDrawing rays={rays} />}
       {far.map((creature) => <Animal key={creature.name} creature={creature} />)}
       {body && <BandDrawing band={body} className="band" />}
+      {head && <BandDrawing band={head} className="band head" />}
       {glints && <GlintDrawing glints={glints} />}
       {creatures.map((creature) => <Animal key={creature.name} creature={creature} />)}
     </div>
