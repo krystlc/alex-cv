@@ -92,7 +92,7 @@ function BandDrawing({ band, className, style, front }: {
           fill={low ? `url(#${name}-${i})` : color}
           fillOpacity={opacity}
           // One under another ends a little higher, or its color shows as a thin line at the bottom.
-          d={`${linePath(band, at)}V${low && i < fills.length - 1 ? down - 8 : down}H0Z`}
+          d={`${linePath(band, at)}V${low && !spec && i < fills.length - 1 ? down - 8 : down}H0Z`}
         />
       ))}
       {ink && (

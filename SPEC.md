@@ -94,12 +94,13 @@ The waterline is fixed to the bottom of the hero and scrolls with the page. A pl
 CSS layer paints the sky above it and the water of each section below it. Text is
 therefore always on light or on dark, never on a blend, even with no JavaScript.
 
-Back to front: CSS color, drawings or canvas, front wave (inline SVG in HTML), text.
+Back to front: CSS color, drawings or canvas, front wave (inline SVG in HTML), paper grain, text.
 The front wave stays in HTML so canvas lag during fast scrolling never shows a seam.
 One creature can cross a section title. It is above the text and ignores the pointer.
 
-Contrast of all text is 4.5:1 or more over every color, line and ray. The ink lines and
-the shades are always darker than the water, so they never make light text harder to read.
+Contrast of all text is 4.5:1 or more over every color, line, ray and the grain. The ink
+lines are always darker than the water. A stream can be a little lighter, and a test checks
+the text against the brightest one.
 
 ### Scenes
 
@@ -108,21 +109,29 @@ data, and the still version and the canvas both draw from it.
 
 | Section | Water | Near | Far |
 |---|---|---|---|
-| About | Bright teal | Sun rays, light on the surface, goldfish | Two goldfish |
+| About | Bright teal | Sun rays, goldfish | Two goldfish |
 | Experience | Rose and plum | Two squids, sea flowers, goldfish along the curtain | Sea flowers |
 | Systems | Deep teal | Long slow streams, octopus, barracuda | Barracuda |
-| Skills | Dark violet | Few lines, one large barracuda | Barracuda, kelp |
+| Skills | Dark violet | One large barracuda | Barracuda, kelp |
 | Kind words | Near dark | Two glowing jellyfish | Whale, jellyfish |
 | Contact | Almost black | The ocean floor, kelp, a sea star | A second row of kelp |
 
-- Light rays and surface light are in About only. The scenes after Experience become
+- Light rays are in About only. They start from nothing at the waterline, so that no edge
+  shows between the surface and the water below it. The scenes after Experience become
   darker one by one.
 - The water, light and lines are drawn in code: no raster images.
+- **Brush.** Each line looks like a stroke of a fine watercolor brush: its width, its strength
+  and its direction change a little, its sides are soft, and it has one place where a stroke
+  ends and the next begins. The numbers are in `BRUSH` and `LIFT` in `streams.ts`. Bends and
+  widths are in pixels. Two lines never touch, and a test checks this.
+- **Grain.** One layer over the water gives it the grain of paper, in all modes. It is a small
+  SVG noise tile in `backdrop.css`. The sky and SPEC MODE have no grain.
 - **Streams.** `src/backdrop/streams.ts` holds one formula for all lines. The still version
-  samples it to make SVG paths, and the shader contains the same formula. Time and
+  samples it to make SVG shapes, and the shader contains the same formula. Time and
   depth change the frequency and the height of the waves; the pointer does not. Lines of
   one band never cross: `crowding` stays below 1, and a test checks this.
-- Lines are strong above and below the text and at the sides, and faint behind the text.
+- Lines are strong in the open water, and become weak before the text starts. Behind the
+  text there are only wide streams of color with quiet edges.
 - **Curtain.** A band of streams rises over the end of a section. It hides the change of
   color, and its last color is the top color of the section that it opens.
 - **Creatures** stay in the margins and in open water. They never cover body text.
@@ -136,8 +145,10 @@ data, and the still version and the canvas both draw from it.
 - The whale is the largest creature. It is there one time.
 - The kelp hangs past the side at which its painting ends.
 - `light` in `scenes.ts` lowers the brightness of a painting, for depth.
-- Fish swim with the head in front, and turn round at each end of their way. One face is
-  easy to notice, so there are few of each, with different sizes and speeds.
+- No animal turns round. Near animals float in one place. Far animals and the animals of the
+  curtains cross the page with the head in front, leave it fully, and come in again from the
+  side where they started. They stay above or below the text. One face is easy to notice, so
+  there are few of each, with different sizes and speeds.
 - The navigation bar takes the color of the section below it.
 
 ### Surface
@@ -145,7 +156,7 @@ data, and the still version and the canvas both draw from it.
 | Layer | Placement | Motion |
 |---|---|---|
 | Clouds 1-3 | Right of the hero text; on phones, between text and waves | Drift within a fixed range, never behind text or the rail |
-| Waves 1-4, plus front wave | Bottom 30% of the hero | Same formula as the streams; the front wave sways |
+| Waves 1-4, plus front wave | Bottom 30% of the hero | Same formula and brush as the streams; the front wave sways |
 | Cottage | Far right, between waves 1 and 2 | None |
 | Tugboat | Between waves 2 and 3 | `Math.sin(t)` bob and slight tilt |
 
