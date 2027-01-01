@@ -6,6 +6,7 @@
  *   node measure.mjs seam     <png> <y of the waterline>
  *   node measure.mjs contrast <png> <x> <y> <width> <height> <#text color>...
  *   node measure.mjs stroke   <png> <x> <y> <length>      a line, from a point on it
+ *   node measure.mjs ends     <png> <x> <y> <length>      a line that lifts once, from a point on it
  *   node measure.mjs grain    <png> <x> <y>               a plain area of 32 x 32
  *   node measure.mjs same     <png> <png> [<x> <y> <width> <height>]
  */
@@ -108,6 +109,32 @@ const commands = {
       width: [0.05, 0.5, 0.95].map((share) => round(at(widths, share))),
       wobble: round(Math.sqrt(mean(away.map((value) => value * value)))),
     };
+  },
+
+  /** The paint at the thinnest place of a line, as a share of its usual paint: near 0 where a stroke ends. */
+  ends(file, x, y, length) {
+    const { light } = read(file);
+    let [middle, slope] = [Number(y), 0];
+    const paint = range(Number(x), Number(x) + Number(length)).map((column) => {
+      middle += slope;
+      const row = Math.round(middle);
+      const above = mean([-9, -8, -7].map((step) => light(column, row + step)));
+      const below = mean([7, 8, 9].map((step) => light(column, row + step)));
+      const darker = range(-5, 6).map((step) => (above * (6 - step) + below * (6 + step)) / 12 - light(column, row + step));
+      const area = darker.reduce((sum, value) => sum + value, 0);
+      // Where there is not much of the line, go on in the same direction.
+      const rest = darker.map((value) => Math.max(0, value - 6));
+      const sure = rest.reduce((sum, value) => sum + value, 0);
+      if (sure > 30) {
+        const off = row - middle + rest.reduce((sum, value, i) => sum + value * (i - 5), 0) / sure;
+        slope += 0.01 * off;
+        middle += 0.3 * off;
+      }
+      return area;
+    });
+    const smooth = range(4, paint.length - 4).map((i) => mean(paint.slice(i - 4, i + 5)));
+    const thinnest = smooth.indexOf(Math.min(...smooth));
+    return { thinnest: round(smooth[thinnest] / at(smooth, 0.5)), x: Number(x) + 4 + thinnest };
   },
 
   /** The standard deviation of the brightness in a plain area. */
