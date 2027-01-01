@@ -10,18 +10,18 @@ Make one commit or more for each part. A person can review each part alone.
 
 ## 2. Lines (BAD-75)
 
-- [ ] 2.1 Add the brush rule to `streams.ts` and its GLSL, and the new tests. Verify C2
-- [ ] 2.2 Put the new numbers in `scenes.ts`: waves, `about-head`, curtains, bodies. Verify C2
-- [ ] 2.3 Draw the brush lines in `Sprites.tsx` and `Scene.tsx`, and the single lines for SPEC MODE. Verify C6, C9 and C11
-- [ ] 2.4 Add the paper grain to `backdrop.css`. Verify C7 and C5
+- [x] 2.1 Add the brush rule to `streams.ts` and its GLSL, and the new tests. Verify C2
+- [x] 2.2 Put the new numbers in `scenes.ts`: waves, `about-head`, curtains, bodies. Verify C2
+- [x] 2.3 Draw the brush lines in `Sprites.tsx` and `Scene.tsx`, and the single lines for SPEC MODE. Verify C6, C9 and C11
+- [x] 2.4 Add the paper grain to `backdrop.css`. Verify C7 and C5
 
 ## 3. Waterline (BAD-77)
 
-- [ ] 3.1 Delete the glints in all files. Verify that `grep -rin glint src tests` finds nothing
-- [ ] 3.2 Give the rays their new numbers, and draw the still version from `rayAt`. Verify C4 and C5
+- [x] 3.1 Delete the glints in all files. Verify that `grep -rin glint src tests` finds nothing
+- [x] 3.2 Give the rays their new numbers, and draw the still version from `rayAt`. Verify C4 and C5
 
 ## 4. Documentation and full checks
 
-- [ ] 4.1 Update section 4 of `SPEC.md` as in "Documentation" in `design.md`. Make `public/og.jpg` again from the new hero, at 1200 × 630
-- [ ] 4.2 Do C1 to C14 and write the results in `checks.md` in this folder. Record each check that you could not do
-- [ ] 4.3 Make the pictures for the owner (C15)
+- [x] 4.1 Update section 4 of `SPEC.md` as in "Documentation" in `design.md`. Make `public/og.jpg` again from the new hero, at 1200 × 630
+- [x] 4.2 Do C1 to C14 and write the results in `checks.md` in this folder. Record each check that you could not do
+- [x] 4.3 Make the pictures for the owner (C15)
