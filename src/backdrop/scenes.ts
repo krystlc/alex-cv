@@ -217,7 +217,8 @@ const quiet = { amp: 0.03, rough: 2.5, tall: 1100 } as const;
 /** Three stripes, each from one colour to another; the last ends in the water of its section. */
 const curtain = (id: string, ink: string, colors: string[], flow: Pick<Flow, 'cycles' | 'phase' | 'period'>): Band => ({
   name: `${id}-curtain`, amp: 0.17, bunch: 2, rough: 2, tall: 353, ...flow,
-  fills: [0.18, 0.34, 0.56].map((at, i) => ({ at, color: colors[2 * i], low: colors[2 * i + 1] })),
+  // Each edge has a brush line on it.
+  fills: [0.18, 0.34, 0.58].map((at, i) => ({ at, color: colors[2 * i], low: colors[2 * i + 1] })),
   ink: { lines: evenly(0.18, 0.98, 11, [0.74, 0.72, 0.66, 0.58, 0.44, 0.22, 0.06]), color: ink, width: 4.3 },
 });
 

@@ -112,6 +112,15 @@ test('the island and the boat stand on the lowest point of their waves', async (
   }
 })
 
+test('each edge between two colours of a curtain has a brush line on it', () => {
+  for (const { id, curtain } of data.scenes) {
+    for (const { at } of curtain?.fills ?? []) {
+      const line = curtain!.ink!.lines.find(({ v }) => Math.abs(v - at) * curtain!.tall < 0.5)
+      assert.ok(line && line.strength >= 0.4, `${id}, edge at ${at}`)
+    }
+  }
+})
+
 /** The points of an SVG path that has only M, l, V and z. */
 function pointsOf(path: string, band: Band) {
   const points: [number, number][] = []
