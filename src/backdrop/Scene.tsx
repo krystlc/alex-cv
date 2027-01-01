@@ -6,7 +6,7 @@ import {
 import { getDepth, subscribeDepth } from '../state/depth';
 import { sprites, type Moving, type SpriteLayer } from './layers';
 import {
-  animalsOf, crossAt, faceOf, inkLevels, placeGlints, scenes, waves, type Band, type Creature, type Glints, type Rays, type Rider, type Wiggle,
+  animalsOf, crossAt, faceOf, inkLevels, scenes, waves, type Band, type Creature, type Rays, type Rider, type Wiggle,
 } from './scenes';
 import { lineAt, streamGlsl, turnAt, type Flow } from './streams';
 
@@ -34,7 +34,6 @@ interface Lines {
   sea: string;
   sky: string;
   faint: number;
-  glint: number;
 }
 
 /** `null` in the normal look. */
@@ -47,7 +46,6 @@ function readLines(): Lines {
     sea: read('--spec-sea'),
     sky: read('--spec-sky'),
     faint: Number(read('--spec-faint')),
-    glint: Number(read('--spec-glint')),
   };
 }
 
@@ -174,30 +172,6 @@ const inkFragment = /* glsl */ `
   }
 `;
 
-const glintVertex = /* glsl */ `
-  ${streamGlsl}
-  attribute vec4 patchBox; // x, y, length, thickness
-  attribute float light;
-  varying float vShown, vSide;
-  void main() {
-    vSide = position.y;
-    float shimmer = sin(turn * (0.8 + 0.9 * fract(light * 37.0)) + patchBox.x * 60.0);
-    float u = patchBox.x + (position.x - 0.5) * patchBox.z * (1.0 + 0.25 * shimmer);
-    float half_ = 0.5 * patchBox.w * sin(3.141593 * position.x) * (1.0 + 0.3 * shimmer);
-    float y = patchBox.y + amp * bend(u, patchBox.y) + position.y * half_;
-    vShown = light * (0.75 + 0.25 * shimmer);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(u - 0.5, 0.5 - y, 0.0, 1.0);
-  }
-`;
-
-const glintFragment = /* glsl */ `
-  uniform vec3 color;
-  varying float vShown, vSide;
-  void main() {
-    gl_FragColor = vec4(color, 1.0) * vShown * smoothstep(1.0, 0.3, abs(vSide));
-  }
-`;
-
 /* SPEC MODE: lines with no fill. They go with the vertex shaders above. */
 
 const lineGlsl = /* glsl */ `
@@ -225,15 +199,6 @@ const fillLineFragment = /* glsl */ `
   varying float vBelow, vShare;
   void main() {
     gl_FragColor = stroke(min(vBelow, (1.0 - vShare) / perPixel(vShare)));
-  }
-`;
-
-/** The two sides of a patch of light. */
-const glintLineFragment = /* glsl */ `
-  ${lineGlsl}
-  varying float vSide;
-  void main() {
-    gl_FragColor = stroke((1.0 - abs(vSide)) / perPixel(vSide));
   }
 `;
 
@@ -283,7 +248,6 @@ function useLineUniforms(z: number, strength: (lines: Lines) => number) {
 
 const boxStrength = () => 1;
 const faintStrength = ({ faint }: Lines) => faint;
-const glintStrength = ({ glint }: Lines) => glint;
 
 /** A new material for each look, so that it takes the new uniforms. */
 const lookOf = (line: object | null) => (line ? 'line' : 'paint');
@@ -651,40 +615,8 @@ function Sun({ rays, z, box, time }: { rays: Rays; z: number; box: Box; time: Ti
   );
 }
 
-/** The bright patches just under the surface. */
-function Sparkle({ glints, z, box, time }: { glints: Glints; z: number; box: Box; time: Time }) {
-  const mesh = useRef<Mesh>(null);
-  const geometry = useStrips(() => placeGlints(glints).map(({ x, y, length, thickness, light }) => ({
-    sides: [-1, 1],
-    columns: 20,
-    values: { patchBox: [x, y, length, thickness], light: [light] },
-  })));
-  const line = useLineUniforms(z, glintStrength);
-  const uniforms = useMemo(() => (
-    { ...flowUniforms(glints.flow), color: { value: rgb(glints.color) }, ...line }
-  ), [glints, line]);
-
-  useFrame(({ size }) => {
-    if (!mesh.current || !place(mesh.current, box, size)) return;
-    (mesh.current.material as ShaderMaterial).uniforms.turn.value = turnAt(glints.flow, time.current);
-  });
-
-  return (
-    <mesh ref={mesh} geometry={geometry} renderOrder={z} frustumCulled={false}>
-      <shaderMaterial
-        key={lookOf(line)}
-        vertexShader={glintVertex}
-        fragmentShader={line ? glintLineFragment : glintFragment}
-        uniforms={uniforms}
-        side={DoubleSide}
-        {...blending}
-      />
-    </mesh>
-  );
-}
-
 function Water({ index, boxes, time }: { index: number; boxes: Record<string, Box>; time: Time }) {
-  const { curtain, riders = [], body, head, rays, glints, far = [], creatures = [] } = scenes[index];
+  const { curtain, riders = [], body, head, rays, far = [], creatures = [] } = scenes[index];
   const z = FIRST_SCENE + index * SCENE_STEP;
   const animals = (list: Creature[], from: number) => list.map((creature, i) => boxes[creature.name] && (
     <Animal key={creature.name} creature={creature} z={from + i / 100} box={boxes[creature.name]} time={time} />
@@ -699,7 +631,6 @@ function Water({ index, boxes, time }: { index: number; boxes: Record<string, Bo
       {animals(far, z + 1.7)}
       {body && boxes[body.name] && <Stream band={body} z={z + 2} box={boxes[body.name]} time={time} />}
       {head && boxes[head.name] && <Stream band={head} z={z + 2.5} box={boxes[head.name]} time={time} />}
-      {glints && boxes.glints && <Sparkle glints={glints} z={z + 3} box={boxes.glints} time={time} />}
       {animals(creatures, z + 4)}
     </>
   );

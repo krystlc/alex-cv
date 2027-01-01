@@ -46,14 +46,6 @@ export interface Rays {
   fade: (readonly [number, number])[];
 }
 
-/** Patches of sky on the underside of the surface. */
-export interface Glints {
-  color: string;
-  count: number;
-  /** They lie along the lines of this flow. */
-  flow: Flow;
-}
-
 export type Kind = 'glow' | 'star' | 'bubbles';
 
 /** How a body bends as it swims: more the farther a part is from the head or root. */
@@ -127,7 +119,6 @@ export interface Scene {
   /** Lines in the open water above the text, in the section that has no curtain. */
   head?: Band;
   rays?: Rays;
-  glints?: Glints;
   /** The background: behind the lines and shades of the section. */
   far?: Creature[];
   creatures?: Creature[];
@@ -206,16 +197,15 @@ export const scenes: Scene[] = [
       ink: { from: 0.17, to: 0.92, count: 6, color: '#0a414e', width: 3.4, fade: [0.55, 0.5, 0.4, 0.28, 0.14, 0.05] },
     },
     rays: {
-      color: '#dcfff2',
-      source: [0.56, -0.5],
+      color: '#c9f3ea',
+      source: [0.56, -1.1],
       beams: [
-        { angle: -38, spread: 5, light: 0.5 }, { angle: -25, spread: 4, light: 0.8 }, { angle: -13, spread: 5.5, light: 1 },
-        { angle: -2, spread: 3.5, light: 0.75 }, { angle: 7, spread: 4.5, light: 1 }, { angle: 18, spread: 3.5, light: 0.7 },
-        { angle: 29, spread: 5.5, light: 0.85 }, { angle: 42, spread: 4.5, light: 0.5 },
+        { angle: -33, spread: 13, light: 0.5 }, { angle: -17, spread: 11, light: 0.8 }, { angle: -3, spread: 12, light: 1 },
+        { angle: 12, spread: 10, light: 0.75 }, { angle: 27, spread: 14, light: 0.6 },
       ],
-      fade: [[0, 0.45], [0.17, 0.1], [0.55, 0.07], [1, 0]],
+      // From nothing at the waterline, and weak again where the text starts.
+      fade: [[0, 0], [0.1, 0.13], [0.2, 0.06], [0.5, 0.05], [1, 0]],
     },
-    glints: { color: '#dcfff3', count: 110, flow: { cycles: 1.7, phase: 0.6, amp: 0.05, bunch: 6, period: 17 } },
     passer: { painting: 'fish', mirror: true },
     far: [
       { name: 'about-far-fish-1', painting: 'fish', opacity: 0.38, ...cross(-1, 0.5, 140), wiggle: { ...paintedTail, period: 2.4 } },
@@ -372,41 +362,16 @@ export function crossAt({ start, crossing, heading }: Route, page: number, width
   return (heading > 0 ? share : 1 - share) * (page + 2 * width) - 1.5 * width;
 }
 
+/** The light of all beams at an angle from straight down, in degrees. The beams overlap. */
+export const rayAt = ({ beams }: Rays, angle: number) => beams.reduce((sum, beam) => {
+  const near = Math.max(0, 1 - Math.abs(angle - beam.angle) / beam.spread);
+  return sum + beam.light * near * near * (3 - 2 * near);
+}, 0);
+
 /** All that lives in a scene, but not the one that swims over its title. */
 export const animalsOf = ({ riders = [], far = [], creatures = [] }: Scene): Creature[] => [...riders, ...far, ...creatures];
 
 export const sceneOf = (id: string) => scenes.find((scene) => scene.id === id)!;
-
-export interface Glint {
-  x: number;
-  y: number;
-  /** Shares of the box's width and height. */
-  length: number;
-  thickness: number;
-  light: number;
-}
-
-/** The same patches every time: a fixed seed keeps the page and the canvas alike. */
-export function placeGlints({ count }: Glints): Glint[] {
-  let seed = 7;
-  const next = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
-  return Array.from({ length: count }, (_, i) => {
-    // Row by row, from wide patches that run into each other to small ones far apart.
-    const depth = ((i + next()) / count) ** 1.25;
-    const x = next() * 1.1 - 0.05;
-    const centre = Math.exp(-(((x - 0.56) / 0.34) ** 2));
-    return {
-      x,
-      y: 0.02 + depth * 0.84,
-      length: (0.09 + 0.15 * next()) * (1 - 0.72 * depth),
-      thickness: (0.09 + 0.1 * next()) * (1 - 0.72 * depth),
-      light: (0.3 + 0.35 * next()) * (0.35 + 0.65 * centre) * (1 - 0.7 * depth),
-    };
-  });
-}
 
 /** The level of each line of ink, its strength, and which paint it has: see LOADS. */
 export function inkLevels({ from, to, count, fade }: Ink) {

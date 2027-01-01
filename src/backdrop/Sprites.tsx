@@ -3,8 +3,7 @@ import { CreatureDrawing } from './creatures';
 import { paintings, sprites, type Moving, type Painting, type SpriteLayer } from './layers';
 import { SpecMode } from './mode';
 import {
-  faceOf, frontWave, inkLevels, placeGlints, sceneOf, waves, type Band, type Creature, type Glints as Patches,
-  type Look, type Rays as Light, type Rider, type Route,
+  faceOf, frontWave, inkLevels, rayAt, sceneOf, waves, type Band, type Creature, type Look, type Rays as Light, type Rider, type Route,
 } from './scenes';
 import { LOADS, UNITS, brushPath, lineAt, linePath, load, unitsDown } from './streams';
 
@@ -203,13 +202,20 @@ function riderPlace(band: Band, { level, route: { start } }: Rider) {
 
 const alpha = (light: number) => Math.round(light * 100) / 100;
 
+/** Degrees from one stop of the cone to the next. */
+const RAY_STEP = 2;
+
+const channels = (color: string) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16)).join(' ');
+
 /** The fan of light, as a cone around the point it comes from. */
-function RayDrawing({ rays: { color, source, beams, fade } }: { rays: Light }) {
+function RayDrawing({ rays }: { rays: Light }) {
   // A cone turns clockwise from straight up, so straight down is 180 degrees.
-  const stops = [...beams].reverse().map(({ angle, spread, light }) => {
-    const at = 180 - angle;
-    const lit = `color-mix(in srgb, ${color} ${light * 100}%, transparent)`;
-    return `transparent ${at - spread}deg, ${lit} ${at}deg, transparent ${at + spread}deg`;
+  const { color, source, beams, fade } = rays;
+  const first = Math.min(...beams.map(({ angle, spread }) => angle - spread));
+  const last = Math.max(...beams.map(({ angle, spread }) => angle + spread));
+  const stops = Array.from({ length: Math.ceil((last - first) / RAY_STEP) + 1 }, (_, i) => {
+    const angle = last - i * RAY_STEP;
+    return `rgb(${channels(color)}/${alpha(rayAt(rays, angle))}) ${180 - angle}deg`;
   });
   const mask = fade.map(([at, light]) => `rgb(0 0 0 / ${light}) ${at * 100}%`).join(', ');
   return (
@@ -224,39 +230,9 @@ function RayDrawing({ rays: { color, source, beams, fade } }: { rays: Light }) {
   );
 }
 
-function GlintDrawing({ glints }: { glints: Patches }) {
-  const { color, flow } = glints;
-  const at = (value: number) => Math.round(value * UNITS);
-  return (
-    <svg className="glints" data-layer="glints" viewBox={`0 0 ${UNITS} ${UNITS}`} preserveAspectRatio="none" fill="url(#glint)">
-      <defs>
-        {/* Soft along both edges. */}
-        <linearGradient id="glint" x1="0" y1="0" x2="0" y2="1">
-          <stop stopColor={color} stopOpacity="0" />
-          <stop offset="0.35" stopColor={color} />
-          <stop offset="0.65" stopColor={color} />
-          <stop offset="1" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {placeGlints(glints).map(({ x, y, length, thickness, light }) => {
-        const [start, middle, end] = [-0.5, 0, 0.5].map((side) => lineAt(flow, x + side * length, y));
-        // The control point that takes the curve through the middle.
-        const pull = 2 * middle - (start + end) / 2;
-        return (
-          <path
-            key={`${x} ${y}`}
-            fillOpacity={alpha(light)}
-            d={`M${at(x - length / 2)} ${at(start)}Q${at(x)} ${at(pull - thickness)} ${at(x + length / 2)} ${at(end)}Q${at(x)} ${at(pull + thickness)} ${at(x - length / 2)} ${at(start)}`}
-          />
-        );
-      })}
-    </svg>
-  );
-}
-
 /** Goes inside a section: its water, and what lives in it. */
 export function Water({ scene }: { scene: string }) {
-  const { curtain, riders = [], body, head, rays, glints, far = [], creatures = [] } = sceneOf(scene);
+  const { curtain, riders = [], body, head, rays, far = [], creatures = [] } = sceneOf(scene);
   return (
     <div className="water" aria-hidden="true">
       {curtain && (
@@ -269,7 +245,6 @@ export function Water({ scene }: { scene: string }) {
       {far.map((creature) => <Animal key={creature.name} creature={creature} />)}
       {body && <BandDrawing band={body} className="band" />}
       {head && <BandDrawing band={head} className="band head" />}
-      {glints && <GlintDrawing glints={glints} />}
       {creatures.map((creature) => <Animal key={creature.name} creature={creature} />)}
     </div>
   );

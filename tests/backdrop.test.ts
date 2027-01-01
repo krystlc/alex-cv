@@ -130,6 +130,39 @@ test('every curtain ends in the colour of the section it opens', () => {
   }
 })
 
+const channels = (color: string) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16))
+
+/** The WCAG relative luminance of a color, from its channels of 0 to 255. */
+const luminance = (color: number[]) => color
+  .map((value) => (value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4))
+  .reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0)
+
+const mix = (over: number[], ground: number[], strength: number) => (
+  ground.map((value, i) => value + (over[i] - value) * strength)
+)
+
+test('text keeps its contrast on the brightest water', () => {
+  for (const { id, water, muted, rays, body } of data.scenes) {
+    let ground = channels(water[0])
+    if (rays) {
+      // The text starts at a fifth of the rays, where the water has its middle color.
+      const left = rays.fade.find(([at]) => at === 0.2)![1]
+      const most = Math.max(...Array.from({ length: 181 }, (_, i) => data.rayAt(rays, i - 90)))
+      ground = mix(channels(rays.color), channels(water[1]), most * left)
+    }
+    const grounds = [ground]
+    // The last stream of the floor is below all text.
+    for (const { color, opacity = 1 } of body!.fills) {
+      if (opacity < 1) grounds.push(ground = mix(channels(color), ground, opacity))
+    }
+    const brightest = Math.max(...grounds.map(luminance))
+    for (const text of ['#f4efe6', muted]) {
+      const ratio = (luminance(channels(text)) + 0.05) / (brightest + 0.05)
+      assert.ok(ratio >= 4.5, `${id}: ${text} has ${ratio.toFixed(2)}`)
+    }
+  }
+})
+
 test('layer names are unique, so each drawing finds its own place', () => {
   const names = [
     ...allBands().map(({ name }) => name),

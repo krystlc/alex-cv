@@ -229,15 +229,6 @@
   height: min(5 * var(--calm), 100%);
 }
 
-.glints {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: max(100%, 48rem);
-  height: calc(0.92 * var(--calm));
-  transform: translateX(-50%);
-}
-
 .creature {
   overflow: visible;
 }
@@ -715,7 +706,7 @@
 
 /* Motion: `css` moves the sprites, `live` means the canvas has replaced them. */
 
-[data-backdrop='live'] :is(.sprite, .waves .wave, .band, .rays, .glints) {
+[data-backdrop='live'] :is(.sprite, .waves .wave, .band, .rays) {
   visibility: hidden;
 }
 
@@ -846,12 +837,11 @@
   }
 }
 
-/* SPEC MODE: the backdrop as lines. The canvas reads the four values from here. */
+/* SPEC MODE: the backdrop as lines. The canvas reads the three values from here. */
 :root {
   --spec-sea: var(--color-foam-muted);
   --spec-sky: var(--color-ink-muted);
   --spec-faint: 0.18;
-  --spec-glint: 0.6;
 }
 
 [data-spec] {
@@ -880,16 +870,12 @@
   visibility: hidden;
 }
 
-[data-spec] :is(.wave, .band, .glints) > path {
+[data-spec] :is(.wave, .band) > path {
   fill: none;
   stroke: var(--spec-line);
   stroke-width: 1;
   stroke-opacity: var(--spec-faint);
   vector-effect: non-scaling-stroke;
-}
-
-[data-spec] .glints > path {
-  stroke-opacity: var(--spec-glint);
 }
 
 /* The gradients keep the lines faint behind the text. */
