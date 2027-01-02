@@ -82,6 +82,26 @@
   height: auto;
 }
 
+/* The grain of the paper, over the canvas and below the text. Most of it is darker than the
+   water: light grain would be too strong on dark water, and weaken the contrast of the text. */
+.hero::after,
+.depths::after,
+.footer::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='512'%3E%3Cfilter id='g' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.83' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='discrete' tableValues='0 1'/%3E%3CfeFuncG type='discrete' tableValues='0 1'/%3E%3CfeFuncB type='discrete' tableValues='0 1'/%3E%3CfeFuncA type='table' tableValues='.1 0 .045'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='512' height='512' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 512px;
+}
+
+/* The sky has no grain. */
+.hero::after {
+  top: auto;
+  height: var(--waves);
+  mask-image: linear-gradient(transparent, #000 3rem);
+}
+
 /* Clouds: between the text and the waves, or beside the text where there is room. */
 
 [data-layer='cloud-1'] {
@@ -125,10 +145,20 @@
   pointer-events: none;
 }
 
+/* No `transform` here: the sway uses it. On a phone the box keeps a width of its own,
+   because the small bends of the lines would be too near each other. */
 .wave {
+  --wide: max(108%, 64rem);
   position: absolute;
-  left: -4%;
-  width: 108%;
+  left: 50%;
+  width: var(--wide);
+  margin-left: calc(-0.5 * var(--wide));
+}
+
+/* A brush line on a crest rises a little over the box. */
+.wave,
+.band {
+  overflow: visible;
 }
 
 /* Both are sunk into the wave in front, measured from its lowest point: the
@@ -177,6 +207,16 @@
   transform: translateX(-50%);
 }
 
+/* The open water above the text of About. */
+.head {
+  height: calc(1.02 * var(--calm));
+}
+
+/* Wet edges. The canvas has them too. */
+.ink {
+  filter: blur(0.9px);
+}
+
 .ink path {
   vector-effect: non-scaling-stroke;
 }
@@ -189,23 +229,22 @@
   height: min(5 * var(--calm), 100%);
 }
 
-.glints {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: max(100%, 48rem);
-  height: calc(0.92 * var(--calm));
-  transform: translateX(-50%);
-}
-
 .creature {
   overflow: visible;
 }
 
-/* A rider's place is the middle of its body, `--start` of the way along the lines. */
+/* One that crosses the page starts half its width out of view, and ends so. `--way` is
+   the length of its way. */
+.creature--cross {
+  --way: calc(100vw + 2 * var(--w));
+  left: calc(var(--share) * (100% + 2 * var(--w)) - 1.5 * var(--w));
+}
+
+/* A rider's place is the middle of its body, `--share` of the way along the lines. */
 .curtain .creature {
   --w: clamp(5.5rem, 9vw, 9.5rem);
-  left: calc(50% + (var(--start) - 0.5) * max(100%, 64rem));
+  --way: calc(1.2 * max(100vw, 64rem));
+  left: calc(50% + (var(--share) - 0.5) * max(100%, 64rem));
   margin: calc(-0.18 * var(--w)) 0 0 calc(-0.5 * var(--w));
 }
 
@@ -250,7 +289,6 @@
 [data-layer='about-far-fish-1'] {
   --w: 1.8rem;
   bottom: calc(var(--rise) + 0.02 * var(--shore));
-  left: 58%;
 }
 
 [data-layer='about-far-fish-2'] {
@@ -346,7 +384,6 @@
 [data-layer='deep-far-barracuda'] {
   --w: 5rem;
   top: calc(0.62 * var(--calm));
-  right: 14%;
 }
 
 [data-layer='dusk-barracuda'] {
@@ -358,7 +395,6 @@
 [data-layer='dusk-far-barracuda'] {
   --w: 4.5rem;
   top: calc(0.64 * var(--calm));
-  right: 12%;
 }
 
 /* Rooted behind the next curtain, and hung past the side at which the painting ends.
@@ -516,15 +552,13 @@
 
   [data-layer='about-far-fish-1'] {
     --w: clamp(2.6rem, 3.4vw, 3.4rem);
-    bottom: calc(var(--rise) + 0.75 * var(--shore));
-    left: 38%;
+    bottom: calc(var(--rise) + 0.6 * var(--shore));
   }
 
   [data-layer='about-far-fish-2'] {
     --w: clamp(2rem, 2.6vw, 2.6rem);
     display: block;
     bottom: calc(var(--rise) + 0.35 * var(--shore));
-    left: 7%;
   }
 
   [data-layer='about-bubbles'] {
@@ -579,9 +613,9 @@
   }
 
   [data-layer='deep-far-barracuda'] {
-    --w: clamp(6rem, 9vw, 9rem);
-    top: calc(0.75 * var(--calm));
-    right: 42%;
+    /* In a low window there is less water above the title. */
+    --w: min(clamp(6rem, 9vw, 9rem), var(--calm));
+    top: calc(0.6 * var(--calm));
   }
 
   /* Two of the lists are short, and leave the right half of the page open below them. */
@@ -592,9 +626,8 @@
   }
 
   [data-layer='dusk-far-barracuda'] {
-    --w: clamp(7rem, 11vw, 12rem);
-    top: calc(0.9 * var(--calm));
-    right: 16%;
+    --w: min(clamp(7rem, 11vw, 12rem), 1.1 * var(--calm));
+    top: calc(0.55 * var(--calm));
   }
 
   /* The first list is short too. */
@@ -673,7 +706,7 @@
 
 /* Motion: `css` moves the sprites, `live` means the canvas has replaced them. */
 
-[data-backdrop='live'] :is(.sprite, .waves .wave, .band, .rays, .glints) {
+[data-backdrop='live'] :is(.sprite, .waves .wave, .band, .rays) {
   visibility: hidden;
 }
 
@@ -683,9 +716,13 @@
   animation: var(--swing) var(--period) infinite;
 }
 
-/* It turns round while it is at the end of its swing. */
-[data-backdrop='css'] .sprite--swim {
-  animation: swim var(--period) infinite, about-turn var(--period) ease-in-out infinite;
+[data-backdrop='css'] .sprite--hover {
+  animation: bob var(--period) infinite, sidle calc(1.7 * var(--period)) infinite;
+}
+
+/* It starts at its place at rest. A rider goes straight here, and does not follow its line. */
+[data-backdrop='css'] .creature--cross {
+  animation: traverse var(--crossing) linear calc(-1 * var(--at) * var(--crossing)) infinite;
 }
 
 .sprite--drift {
@@ -709,18 +746,18 @@
   75% { transform: translateX(calc(-1 * var(--reach))); }
 }
 
-/* `translate` and `scale` are apart from `transform`, so the turn does not change the way. */
-@keyframes swim {
+/* `translate` is apart from `transform`, so the two motions add up. */
+@keyframes sidle {
   0%, 50%, 100% { translate: 0; }
   0%, 50% { animation-timing-function: ease-out; }
   25%, 75% { animation-timing-function: ease-in; }
-  25% { translate: var(--reach); }
-  75% { translate: calc(-1 * var(--reach)); }
+  25% { translate: calc(0.8 * var(--reach)); }
+  75% { translate: calc(-0.8 * var(--reach)); }
 }
 
-@keyframes about-turn {
-  0%, 23%, 77%, 100% { scale: var(--face) 1; }
-  27%, 73% { scale: calc(-1 * var(--face)) 1; }
+@keyframes traverse {
+  from { translate: calc(-1 * var(--at) * var(--way) * var(--heading)); }
+  to { translate: calc((1 - var(--at)) * var(--way) * var(--heading)); }
 }
 
 @keyframes bob {
@@ -800,12 +837,11 @@
   }
 }
 
-/* SPEC MODE: the backdrop as lines. The canvas reads the four values from here. */
+/* SPEC MODE: the backdrop as lines. The canvas reads the three values from here. */
 :root {
   --spec-sea: var(--color-foam-muted);
   --spec-sky: var(--color-ink-muted);
   --spec-faint: 0.18;
-  --spec-glint: 0.6;
 }
 
 [data-spec] {
@@ -814,6 +850,10 @@
 
 [data-spec] .hero {
   --spec-line: var(--spec-sky);
+}
+
+[data-spec] :is(.hero, .depths, .footer)::after {
+  display: none;
 }
 
 /* An outline takes no room, so every box keeps its place. */
@@ -830,16 +870,12 @@
   visibility: hidden;
 }
 
-[data-spec] :is(.wave, .band, .glints) > path {
+[data-spec] :is(.wave, .band) > path {
   fill: none;
   stroke: var(--spec-line);
   stroke-width: 1;
   stroke-opacity: var(--spec-faint);
   vector-effect: non-scaling-stroke;
-}
-
-[data-spec] .glints > path {
-  stroke-opacity: var(--spec-glint);
 }
 
 /* The gradients keep the lines faint behind the text. */
@@ -848,6 +884,7 @@
 }
 
 [data-spec] .ink {
+  filter: none;
   stroke: var(--spec-line);
   stroke-width: 1;
 }

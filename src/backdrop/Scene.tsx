@@ -6,9 +6,10 @@ import {
 import { getDepth, subscribeDepth } from '../state/depth';
 import { sprites, type Moving, type SpriteLayer } from './layers';
 import {
-  animalsOf, faceOf, inkLevels, placeGlints, scenes, waves, type Band, type Creature, type Glints, type Rays, type Rider, type Wiggle,
+  animalsOf, crossAt, faceOf, scenes, waves, type Band, type Creature, type Rays, type Rider, type Wiggle,
 } from './scenes';
-import { bendGlsl, lineAt, turnAt } from './streams';
+import { streamGlsl } from './streamGlsl';
+import { LOADS, lineAt, turnAt, type Flow } from './streams';
 
 /*
  * The backdrop on a canvas. This is the only file that imports three.js or
@@ -34,7 +35,6 @@ interface Lines {
   sea: string;
   sky: string;
   faint: number;
-  glint: number;
 }
 
 /** `null` in the normal look. */
@@ -47,7 +47,6 @@ function readLines(): Lines {
     sea: read('--spec-sea'),
     sky: read('--spec-sky'),
     faint: Number(read('--spec-faint')),
-    glint: Number(read('--spec-glint')),
   };
 }
 
@@ -70,9 +69,6 @@ const WARM_UP = 1;
 const SAMPLE = 3;
 /** Seconds: a gap this long is a pause, not a slow frame. */
 const STALL = 1;
-
-/** How fast a swimmer turns round: at 8 it takes a 25th of its swing, as in the stylesheet. */
-const TURN = 8;
 
 const swing = (time: number, period: number) => Math.sin((2 * Math.PI * time) / period);
 
@@ -118,14 +114,15 @@ const spriteFragment = /* glsl */ `
 /* Bands: `position` holds a place along the line, not on the page. */
 
 const fillVertex = /* glsl */ `
-  ${bendGlsl}
+  ${streamGlsl}
   uniform vec2 size;
+  uniform float rough;
   attribute vec4 top, low;
   attribute float level;
   varying vec4 vTop, vLow;
   varying float vBelow, vShare;
   void main() {
-    float crest = level + amp * bend(position.x, level);
+    float crest = level + amp * bend(position.x, level) + rough * hand(position.x, level) / size.y;
     float y = mix(crest, 1.0, position.y);
     vTop = top;
     vLow = low;
@@ -146,23 +143,22 @@ const fillFragment = /* glsl */ `
 `;
 
 const inkVertex = /* glsl */ `
-  ${bendGlsl}
+  ${streamGlsl}
   uniform vec2 size;
-  uniform float width;
-  attribute float level;
-  attribute vec2 strength;
+  uniform float width, rough, edge;
+  attribute float level, shade, paint;
+  attribute vec2 span;
   varying float vAcross, vHalf, vShown;
   vec2 at(float u) {
-    return vec2(u, level + amp * bend(u, level)) * size;
+    return vec2(u, level + amp * bend(u, level)) * size + vec2(0.0, rough * hand(u, level));
   }
   void main() {
-    float u = position.x;
+    float u = mix(max(span.x, 0.0), min(span.y, 1.0), position.x);
     vec2 here = at(u);
     vec2 along = normalize(at(u + 0.001) - at(u - 0.001));
-    // A brush is never quite even.
-    vHalf = 0.5 * width * (1.0 + 0.3 * sin(9.0 * u + 40.0 * level));
+    vHalf = 0.5 * width * (edge > 0.5 ? press(u, level) * lift(u, level) * taper(u, span) : 1.0);
     vAcross = position.y * (vHalf + 1.0);
-    vShown = mix(strength.y, strength.x, smoothstep(0.0, 0.12, min(u, 1.0 - u)));
+    vShown = shade * load(u, paint);
     vec2 place = (here + vec2(-along.y, along.x) * vAcross) / size;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(place.x - 0.5, 0.5 - place.y, 0.0, 1.0);
   }
@@ -170,34 +166,13 @@ const inkVertex = /* glsl */ `
 
 const inkFragment = /* glsl */ `
   uniform vec3 color;
+  uniform float edge;
   varying float vAcross, vHalf, vShown;
   void main() {
-    float shown = vShown * clamp(vHalf + 0.5 - abs(vAcross), 0.0, 1.0);
+    // How much of this pixel is between the two sides: nothing where the line has no width.
+    vec2 sides = clamp((vHalf + vec2(vAcross, -vAcross)) / (2.0 * edge) + 0.5, 0.0, 1.0);
+    float shown = vShown * (sides.x + sides.y - 1.0);
     gl_FragColor = vec4(color * shown, shown);
-  }
-`;
-
-const glintVertex = /* glsl */ `
-  ${bendGlsl}
-  attribute vec4 patchBox; // x, y, length, thickness
-  attribute float light;
-  varying float vShown, vSide;
-  void main() {
-    vSide = position.y;
-    float shimmer = sin(turn * (0.8 + 0.9 * fract(light * 37.0)) + patchBox.x * 60.0);
-    float u = patchBox.x + (position.x - 0.5) * patchBox.z * (1.0 + 0.25 * shimmer);
-    float half_ = 0.5 * patchBox.w * sin(3.141593 * position.x) * (1.0 + 0.3 * shimmer);
-    float y = patchBox.y + amp * bend(u, patchBox.y) + position.y * half_;
-    vShown = light * (0.75 + 0.25 * shimmer);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(u - 0.5, 0.5 - y, 0.0, 1.0);
-  }
-`;
-
-const glintFragment = /* glsl */ `
-  uniform vec3 color;
-  varying float vShown, vSide;
-  void main() {
-    gl_FragColor = vec4(color, 1.0) * vShown * smoothstep(1.0, 0.3, abs(vSide));
   }
 `;
 
@@ -228,15 +203,6 @@ const fillLineFragment = /* glsl */ `
   varying float vBelow, vShare;
   void main() {
     gl_FragColor = stroke(min(vBelow, (1.0 - vShare) / perPixel(vShare)));
-  }
-`;
-
-/** The two sides of a patch of light. */
-const glintLineFragment = /* glsl */ `
-  ${lineGlsl}
-  varying float vSide;
-  void main() {
-    gl_FragColor = stroke((1.0 - abs(vSide)) / perPixel(vSide));
   }
 `;
 
@@ -286,7 +252,6 @@ function useLineUniforms(z: number, strength: (lines: Lines) => number) {
 
 const boxStrength = () => 1;
 const faintStrength = ({ faint }: Lines) => faint;
-const glintStrength = ({ glint }: Lines) => glint;
 
 /** A new material for each look, so that it takes the new uniforms. */
 const lookOf = (line: object | null) => (line ? 'line' : 'paint');
@@ -385,8 +350,6 @@ interface PictureProps {
   /** -1 turns the picture over from left to right. */
   face?: number;
   light?: number;
-  /** A swimmer turns round at each end, unless something else carries it forward. */
-  turns?: boolean;
   z: number;
   texture: CanvasTexture | null;
   /** Where it is, at a time in seconds and an angle in radians. */
@@ -395,7 +358,7 @@ interface PictureProps {
 }
 
 /** A painted sprite or a drawn creature, and the way it moves. */
-function Picture({ layer, face = 1, light = 1, turns = true, z, texture, whereabouts, time }: PictureProps) {
+function Picture({ layer, face = 1, light = 1, z, texture, whereabouts, time }: PictureProps) {
   const mesh = useRef<Mesh>(null);
   const line = useLineUniforms(z, boxStrength);
   const uniforms = useMemo(() => {
@@ -418,17 +381,15 @@ function Picture({ layer, face = 1, light = 1, turns = true, z, texture, whereab
     if (!place(mesh.current, box, size)) return;
     const { position, rotation, scale, material } = mesh.current;
     const { motion, period, reach, turn, root, wiggle } = layer;
-    const swung = motion ? swing(t, period) : 0;
-    if (motion === 'drift' || motion === 'swim') position.x += swung * reach * box.width;
+    const swung = period > 0 ? swing(t, period) : 0;
+    const floats = motion === 'bob' || motion === 'hover';
     scale.x *= face;
-    if (motion === 'swim' && turns) {
-      const onward = TURN * Math.cos((2 * Math.PI * t) / period);
-      scale.x *= Math.min(Math.max(onward, -1), 1);
-    }
-    if (motion === 'bob') position.y += swung * reach * box.height;
+    if (motion === 'drift') position.x += swung * reach * box.width;
+    if (motion === 'hover') position.x += swing(t, 1.7 * period) * 0.8 * reach * box.width;
+    if (floats) position.y += swung * reach * box.height;
     rotation.z = heading;
     if (turn > 0) {
-      const angle = (turn * Math.PI / 180) * swing(t, motion === 'bob' ? period * 1.7 : period);
+      const angle = (turn * Math.PI / 180) * swing(t, floats ? period * 1.7 : period);
       // From the root to the middle, before and after the turn.
       const dx = (0.5 - root[0]) * box.width;
       const dy = (root[1] - 0.5) * box.height;
@@ -488,15 +449,21 @@ function Drawn({ creature, box, ...rest }: BodyProps) {
 }
 
 function Animal({ box, ...rest }: { creature: Creature; z: number; box: Box; time: Time }) {
-  return <Body box={box} whereabouts={() => ({ box, angle: 0 })} {...rest} />;
+  const { route } = rest.creature;
+  const page = useThree((state) => state.size.width);
+  const whereabouts = (seconds: number) => (
+    { box: route ? { ...box, x: crossAt(route, page, box.width, seconds) } : box, angle: 0 }
+  );
+  return <Body box={box} whereabouts={whereabouts} {...rest} />;
 }
 
 /** Follows its line from beyond one side of the page to beyond the other. */
 function Follower({ rider, band, river, z, box, time }: {
   rider: Rider; band: Band; river: Box; z: number; box: Box; time: Time;
 }) {
+  const { start, crossing } = rider.route;
   const whereabouts = (seconds: number) => {
-    const gone = (rider.start + 0.1 + seconds / rider.crossing) / 1.2;
+    const gone = (start + 0.1) / 1.2 + seconds / crossing;
     const u = (gone - Math.floor(gone)) * 1.2 - 0.1;
     const turn = turnAt(band, seconds, getDepth().metres);
     const y = (at: number) => river.y + lineAt(band, at, rider.level, turn) * river.height;
@@ -506,10 +473,11 @@ function Follower({ rider, band, river, z, box, time }: {
       angle: -Math.atan(slope),
     };
   };
-  return <Body creature={rider} turns={false} z={z} box={box} whereabouts={whereabouts} time={time} />;
+  return <Body creature={rider} z={z} box={box} whereabouts={whereabouts} time={time} />;
 }
 
-const COLUMNS = 128;
+/** Enough for the smallest bends of a line. */
+const COLUMNS = 192;
 
 interface Strip {
   /** The two edges of the strip. */
@@ -550,41 +518,42 @@ function useStrips(make: () => Strip[]) {
   return geometry;
 }
 
-function flowUniforms({ cycles, phase, amp, bunch }: Pick<Band, 'cycles' | 'phase' | 'amp' | 'bunch'>) {
+function flowUniforms({ cycles, phase, amp, bunch }: Flow) {
   return {
     cycles: { value: cycles }, phase: { value: phase }, amp: { value: amp }, bunch: { value: bunch },
     turn: { value: 0 }, size: { value: [1, 1] },
   };
 }
 
-/** The shades of a band, and the ink lines over them. */
+/** The shades of a band, and the brush lines over them. */
 function Stream({ band, z, box, time }: { band: Band; z: number; box: Box; time: Time }) {
+  const { fills, ink } = band;
   const shades = useRef<Mesh>(null);
   const lines = useRef<Mesh>(null);
-  const shapes = useStrips(() => band.fills.map(({ at, color, low = color, opacity = 1 }) => ({
+  const shapes = useStrips(() => fills.map(({ at, color, low = color, opacity = 1 }) => ({
     sides: [0, 1],
     values: { level: [at], top: [...rgb(color), opacity], low: [...rgb(low), opacity] },
   })));
-  const strokes = useStrips(() => inkLevels(band.ink).map(({ v, middle, side }) => ({
+  const strokes = useStrips(() => (ink?.lines ?? []).map(({ v, span, strength }, i) => ({
     sides: [-1, 1],
-    values: { level: [v], strength: [middle, side] },
+    values: { level: [v], span: [...span], shade: [strength], paint: [i % LOADS] },
   })));
   const line = useLineUniforms(z, faintStrength);
   // One set of numbers for both meshes. The ink keeps its own strengths.
   const uniforms = useMemo(() => ({
     ...flowUniforms(band),
-    color: { value: line ? line.line.value : rgb(band.ink.color) },
-    width: { value: line ? 1 : band.ink.width },
+    rough: { value: band.rough },
+    color: { value: line ? line.line.value : rgb(ink?.color ?? '#000000') },
+    width: { value: line ? 1 : ink?.width ?? 0 },
+    // How soft the two sides of a line are, in pixels. SPEC MODE has even lines.
+    edge: { value: line ? 0.5 : 0.8 },
     ...line,
-  }), [band, line]);
+  }), [band, ink, line]);
 
   useFrame(({ size }) => {
-    if (!shades.current || !lines.current) return;
-    lines.current.visible = place(shades.current, box, size);
-    if (!lines.current.visible) return;
-    place(lines.current, box, size);
-    for (const { material } of [shades.current, lines.current]) {
-      const { uniforms: live } = material as ShaderMaterial;
+    for (const mesh of [shades.current, lines.current]) {
+      if (!mesh || !place(mesh, box, size)) continue;
+      const { uniforms: live } = mesh.material as ShaderMaterial;
       live.turn.value = turnAt(band, time.current, getDepth().metres);
       live.size.value = [box.width, box.height];
     }
@@ -592,26 +561,30 @@ function Stream({ band, z, box, time }: { band: Band; z: number; box: Box; time:
 
   return (
     <>
-      <mesh ref={shades} geometry={shapes} renderOrder={z} frustumCulled={false}>
-        <shaderMaterial
-          key={lookOf(line)}
-          vertexShader={fillVertex}
-          fragmentShader={line ? fillLineFragment : fillFragment}
-          uniforms={uniforms}
-          side={DoubleSide}
-          {...blending}
-        />
-      </mesh>
-      <mesh ref={lines} geometry={strokes} renderOrder={z + 0.1} frustumCulled={false}>
-        <shaderMaterial
-          key={lookOf(line)}
-          vertexShader={inkVertex}
-          fragmentShader={inkFragment}
-          uniforms={uniforms}
-          side={DoubleSide}
-          {...blending}
-        />
-      </mesh>
+      {fills.length > 0 && (
+        <mesh ref={shades} geometry={shapes} renderOrder={z} frustumCulled={false}>
+          <shaderMaterial
+            key={lookOf(line)}
+            vertexShader={fillVertex}
+            fragmentShader={line ? fillLineFragment : fillFragment}
+            uniforms={uniforms}
+            side={DoubleSide}
+            {...blending}
+          />
+        </mesh>
+      )}
+      {ink && (
+        <mesh ref={lines} geometry={strokes} renderOrder={z + 0.1} frustumCulled={false}>
+          <shaderMaterial
+            key={lookOf(line)}
+            vertexShader={inkVertex}
+            fragmentShader={inkFragment}
+            uniforms={uniforms}
+            side={DoubleSide}
+            {...blending}
+          />
+        </mesh>
+      )}
     </>
   );
 }
@@ -646,40 +619,8 @@ function Sun({ rays, z, box, time }: { rays: Rays; z: number; box: Box; time: Ti
   );
 }
 
-/** The bright patches just under the surface. */
-function Sparkle({ glints, z, box, time }: { glints: Glints; z: number; box: Box; time: Time }) {
-  const mesh = useRef<Mesh>(null);
-  const geometry = useStrips(() => placeGlints(glints).map(({ x, y, length, thickness, light }) => ({
-    sides: [-1, 1],
-    columns: 20,
-    values: { patchBox: [x, y, length, thickness], light: [light] },
-  })));
-  const line = useLineUniforms(z, glintStrength);
-  const uniforms = useMemo(() => (
-    { ...flowUniforms(glints.flow), color: { value: rgb(glints.color) }, ...line }
-  ), [glints, line]);
-
-  useFrame(({ size }) => {
-    if (!mesh.current || !place(mesh.current, box, size)) return;
-    (mesh.current.material as ShaderMaterial).uniforms.turn.value = turnAt(glints.flow, time.current);
-  });
-
-  return (
-    <mesh ref={mesh} geometry={geometry} renderOrder={z} frustumCulled={false}>
-      <shaderMaterial
-        key={lookOf(line)}
-        vertexShader={glintVertex}
-        fragmentShader={line ? glintLineFragment : glintFragment}
-        uniforms={uniforms}
-        side={DoubleSide}
-        {...blending}
-      />
-    </mesh>
-  );
-}
-
 function Water({ index, boxes, time }: { index: number; boxes: Record<string, Box>; time: Time }) {
-  const { curtain, riders = [], body, rays, glints, far = [], creatures = [] } = scenes[index];
+  const { curtain, riders = [], body, head, rays, far = [], creatures = [] } = scenes[index];
   const z = FIRST_SCENE + index * SCENE_STEP;
   const animals = (list: Creature[], from: number) => list.map((creature, i) => boxes[creature.name] && (
     <Animal key={creature.name} creature={creature} z={from + i / 100} box={boxes[creature.name]} time={time} />
@@ -693,7 +634,7 @@ function Water({ index, boxes, time }: { index: number; boxes: Record<string, Bo
       {rays && boxes.rays && <Sun rays={rays} z={z + 1.5} box={boxes.rays} time={time} />}
       {animals(far, z + 1.7)}
       {body && boxes[body.name] && <Stream band={body} z={z + 2} box={boxes[body.name]} time={time} />}
-      {glints && boxes.glints && <Sparkle glints={glints} z={z + 3} box={boxes.glints} time={time} />}
+      {head && boxes[head.name] && <Stream band={head} z={z + 2.5} box={boxes[head.name]} time={time} />}
       {animals(creatures, z + 4)}
     </>
   );
@@ -705,8 +646,13 @@ function measure() {
   const found: Record<string, Box> = {};
   for (const el of document.querySelectorAll<HTMLElement>('[data-layer]')) {
     const { left, top, width, height } = el.getBoundingClientRect();
+    // The browser puts the box of an SVG or a picture on whole pixels of the screen.
+    const snap = (value: number) => Math.round(value * devicePixelRatio) / devicePixelRatio;
+    const y = snap(top + window.scrollY);
     // The inline value: SPEC MODE overrides the computed one.
-    found[el.dataset.layer!] = { x: left, y: top + window.scrollY, width, height, opacity: Number(el.style.opacity || 1) };
+    found[el.dataset.layer!] = {
+      x: left, y, width, height: snap(top + window.scrollY + height) - y, opacity: Number(el.style.opacity || 1),
+    };
   }
   return found;
 }

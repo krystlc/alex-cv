@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { CENTRE, paintings, type Moving, type PaintingName } from './layers';
-import type { Flow } from './streams';
+import { WHOLE, bunchFor, type Brushed, type Flow, type Stroke } from './streams';
 
 /*
  * The water, as data: one scene for each section, and the waves on the surface.
@@ -18,26 +18,18 @@ export interface Fill {
   opacity?: number;
 }
 
-/** Ink lines at even levels; the flow is what brings them together and apart. */
+/** Brush lines, from the top down. The flow is what brings them together and apart. */
 export interface Ink {
-  from: number;
-  to: number;
-  count: number;
+  lines: (Stroke & { strength: number })[];
   color: string;
   /** Pixels. */
   width: number;
-  /** Above 1, the lines start close together and end far apart. */
-  pack?: number;
-  /** Strength from the first line to the last, at even steps. */
-  fade: number[];
-  /** Strength at the left and right edges of the page, where there is no text. */
-  margins?: number;
 }
 
-export interface Band extends Flow {
+export interface Band extends Brushed {
   name: string;
   fills: Fill[];
-  ink: Ink;
+  ink?: Ink;
 }
 
 export interface Rays {
@@ -48,14 +40,6 @@ export interface Rays {
   beams: { angle: number; spread: number; light: number }[];
   /** How much of the light is left on the way down: [share of the box, light]. */
   fade: (readonly [number, number])[];
-}
-
-/** Patches of sky on the underside of the surface. */
-export interface Glints {
-  color: string;
-  count: number;
-  /** They lie along the lines of this flow. */
-  flow: Flow;
 }
 
 export type Kind = 'glow' | 'star' | 'bubbles';
@@ -90,20 +74,30 @@ interface Painted {
 
 export type Look = Drawn | Painted;
 
+/** The way of a creature that crosses the page. */
+export interface Route {
+  /** Share of the way that is done at rest. */
+  start: number;
+  /** Seconds for the full way. */
+  crossing: number;
+  /** 1 is to the right. */
+  heading: 1 | -1;
+}
+
 export type Creature = Look & Moving & {
   name: string;
-  /** Turned over from left to right. A swimmer gets this from the way it goes. */
+  /** Turned over from left to right. One that crosses gets this from its heading. */
   mirror?: boolean;
   wiggle?: Wiggle;
+  route?: Route;
 };
 
-/** A creature that follows a line of the curtain from one side to the other. */
+/** A creature that follows a line of the curtain from one side to the other.
+    Phones see only the middle third of the lines, so one of them starts there. */
 export type Rider = Creature & {
-  /** The line it follows, where it starts, and seconds for one crossing to the right.
-      Phones see only the middle third of the lines, so one of them starts there. */
+  /** The line it follows. */
   level: number;
-  start: number;
-  crossing: number;
+  route: Route;
 };
 
 export interface Scene {
@@ -116,10 +110,11 @@ export interface Scene {
   /** Rises over the end of the section before, and hides the change of colour. */
   curtain?: Band;
   riders?: Rider[];
-  /** The lines and shades of the section itself. */
+  /** The wide streams of the section itself. They are behind the text, so most have no lines. */
   body?: Band;
+  /** Lines in the open water above the text, in the section that has no curtain. */
+  head?: Band;
   rays?: Rays;
-  glints?: Glints;
   /** The background: behind the lines and shades of the section. */
   far?: Creature[];
   creatures?: Creature[];
@@ -127,30 +122,87 @@ export interface Scene {
   passer?: Look & { mirror?: boolean; /** Degrees. */ tilt?: number };
 }
 
+/** Whole lines at even levels, with their strength from the first to the last at even steps. */
+const evenly = (from: number, to: number, count: number, fade: number[]): Ink['lines'] => (
+  Array.from({ length: count }, (_, i) => {
+    const share = i / (count - 1);
+    const step = share * (fade.length - 1);
+    const low = Math.min(Math.floor(step), fade.length - 2);
+    return { v: from + (to - from) * share, span: WHOLE, strength: fade[low] + (fade[low + 1] - fade[low]) * (step - low) };
+  })
+);
+
+/** Height of all the waves at 1440 x 900, in pixels. */
+const WAVES = 270;
+
+/** One stroke on a wave: pixels below the crest line at that height, strength, and its two ends. */
+type Mark = [down: number, strength: number, from?: number, to?: number];
+
+interface Sea {
+  /** Highest place of its crest, as a share of the sea: below 0 it can go over the horizon. */
+  top: number;
+  /** Half the height of the swell, as a share of the sea. */
+  crest: number;
+  /** How near the lines come to each other: see `crowding`. */
+  crowd: number;
+  colors: [string, string];
+  ink: string;
+  marks: Mark[];
+}
+
 const wave = (
-  name: string, top: number, crest: number, color: string, low: string, cycles: number, phase: number, period: number,
-): Band & { top: number } => {
+  name: string, { top, crest, crowd, colors: [color, low], ink, marks, ...flow }: Sea & Pick<Flow, 'cycles' | 'phase' | 'period'>,
+): Band & { top: number; ink: Ink } => {
   // The highest crest touches the top of the box, and the lowest is twice as deep.
   const amp = crest / (1 - top);
+  const tall = (1 - top) * WAVES;
   return {
-    name, top, cycles, phase, amp, bunch: 1.4, period,
+    name, top, ...flow, amp, bunch: bunchFor(crowd, amp), rough: 1.2, tall,
     fills: [{ at: amp, color, low }],
-    ink: { from: amp, to: amp + 0.46 / (1 - top), count: 9, color: '#155360', width: 1.3, fade: [0.75, 0.5, 0.4, 0.3, 0.2] },
+    ink: {
+      lines: marks.map(([down, strength, from = WHOLE[0], to = WHOLE[1]]) => ({ v: amp + down / tall, strength, span: [from, to] })),
+      color: ink, width: 2.9,
+    },
   };
 };
 
-/** Back to front. The cottage stands between the first two, the tugboat after the next. */
+/** Back to front. The cottage stands between the first two, the tugboat after the next. The
+    stylesheet sinks them into waves 2 and 3, from the lowest point of these: `top + 2 * crest`. */
 export const waves = [
-  { z: 10, ...wave('wave-1', 0, 0.022, '#c9e6e1', '#9fd2cf', 2.2, 0.4, 26) },
-  { z: 12, ...wave('wave-2', 0.18, 0.025, '#a2d6d3', '#74bfc0', 1.8, 2.1, 22) },
-  { z: 14, ...wave('wave-3', 0.38, 0.02, '#75c2c2', '#4aa7ac', 1.5, 4.4, 19) },
-  { z: 15, ...wave('wave-4', 0.6, 0.032, '#4cabb0', '#2f929a', 1.3, 1.2, 16) },
+  { z: 10, ...wave('wave-1', {
+    top: -0.07, crest: 0.065, crowd: 0.58, cycles: 1.7, phase: 1.0, period: 26,
+    colors: ['#c9e6e1', '#9fd2cf'], ink: '#2f7480',
+    marks: [[0, 0.64], [19, 0.36, -1, 0.43], [31, 0.56, 0.39, 2]],
+  }) },
+  { z: 12, ...wave('wave-2', {
+    top: 0.154, crest: 0.038, crowd: 0.62, cycles: 1.6, phase: 2.3, period: 22,
+    colors: ['#a2d6d3', '#74bfc0'], ink: '#26697a',
+    marks: [[0, 0.56], [23, 0.74, -1, 0.62]],
+  }) },
+  { z: 14, ...wave('wave-3', {
+    top: 0.35, crest: 0.03, crowd: 0.6, cycles: 1.5, phase: 3.7, period: 19,
+    colors: ['#75c2c2', '#4aa7ac'], ink: '#175868',
+    marks: [[0, 0.78], [18, 0.36, 0.44, 0.8], [35, 0.6, -1, 0.52], [39, 0.44, 0.72, 2]],
+  }) },
+  { z: 15, ...wave('wave-4', {
+    top: 0.53, crest: 0.07, crowd: 0.57, cycles: 1.25, phase: 1.0, period: 16,
+    colors: ['#4cabb0', '#2f929a'], ink: '#104c5c',
+    marks: [[0, 0.52], [22, 0.76, 0.3, 2], [38, 0.4, -1, 0.46]],
+  }) },
 ];
 
-/** Drawn in HTML in every mode: a canvas lags behind fast scrolling and would show a seam. */
-export const frontWave = wave('wave-front', 0.82, 0.034, '#2b939b', '#23858f', 1.1, 3.3, 14);
+/** Drawn in HTML in every mode: a canvas lags behind fast scrolling and would show a seam.
+    Its lines stay in its box, so that the waterline does not cut them. */
+export const frontWave = wave('wave-front', {
+  top: 0.77, crest: 0.055, crowd: 0.6, cycles: 1.3, phase: 3.9, period: 14,
+  colors: ['#2b939b', '#23858f'], ink: '#0d4655',
+  marks: [[0, 0.68], [19, 0.38, 0.36, 0.8]],
+});
 
-const swim = { motion: 'swim', turn: 0, root: CENTRE } as const;
+const hover = (period: number, reach: number, turn: number) => ({ motion: 'hover', period, reach, turn, root: CENTRE }) as const;
+const cross = (heading: 1 | -1, start: number, crossing: number) => (
+  { motion: 'cross', period: 0, reach: 0, turn: 0, root: CENTRE, route: { start, crossing, heading } }
+) as const;
 /** The painted fish looks to the left, and has a shorter tail. */
 const paintedTail = { along: 'x', still: 0, amp: 0.08, cycles: 0.55, period: 1.6 } as const;
 /** So do the barracuda and the whale, and the whole back half of these moves. */
@@ -159,14 +211,15 @@ const sway = { motion: undefined, period: 0, reach: 0, turn: 0, root: [0.5, 1] }
 const drape = { along: 'y', still: 0, amp: 0.1, cycles: 0.8 } as const;
 const stem = { along: 'y', still: 1, amp: 0.05, cycles: 0.2 } as const;
 
-const TEAL_INK = '#083945';
-const PLUM_INK = '#35112f';
+/** The streams behind the text: wide, and with a quiet edge. */
+const quiet = { amp: 0.03, rough: 2.5, tall: 1100 } as const;
 
 /** Three stripes, each from one colour to another; the last ends in the water of its section. */
 const curtain = (id: string, ink: string, colors: string[], flow: Pick<Flow, 'cycles' | 'phase' | 'period'>): Band => ({
-  name: `${id}-curtain`, amp: 0.16, bunch: 4.4, ...flow,
-  fills: [0.18, 0.34, 0.56].map((at, i) => ({ at, color: colors[2 * i], low: colors[2 * i + 1] })),
-  ink: { from: 0.18, to: 0.84, count: 24, color: ink, width: 2, fade: [0.95, 0.9, 0.9, 0.85, 0.7, 0.25] },
+  name: `${id}-curtain`, amp: 0.17, bunch: 2, rough: 2, tall: 353, ...flow,
+  // Each edge has a brush line on it.
+  fills: [0.18, 0.34, 0.58].map((at, i) => ({ at, color: colors[2 * i], low: colors[2 * i + 1] })),
+  ink: { lines: evenly(0.18, 0.98, 11, [0.74, 0.72, 0.66, 0.58, 0.44, 0.22, 0.06]), color: ink, width: 4.3 },
 });
 
 export const scenes: Scene[] = [
@@ -176,35 +229,38 @@ export const scenes: Scene[] = [
     muted: '#d6eeea',
     accent: '#ffb59a',
     body: {
-      name: 'about-body', cycles: 1.25, phase: 0.8, amp: 0.05, bunch: 9, period: 48,
+      name: 'about-body', cycles: 1.25, phase: 0.8, bunch: 3, period: 48, ...quiet,
       fills: [
-        { at: 0.36, color: '#0a4452', opacity: 0.2 },
-        { at: 0.6, color: '#0a4452', opacity: 0.28 },
-        { at: 0.82, color: '#0a3f4d', opacity: 0.4 },
+        { at: 0.3, color: '#0a4452', opacity: 0.2 },
+        { at: 0.52, color: '#15606c', opacity: 0.22 },
+        { at: 0.74, color: '#0a3f4d', opacity: 0.35 },
       ],
-      ink: { from: 0.01, to: 1, count: 40, pack: 1.6, color: TEAL_INK, width: 1.7, fade: [0.9, 0.8, 0.55, 0.14, 0.1, 0.1, 0.15, 0.6, 0.8], margins: 0.45 },
+    },
+    head: {
+      name: 'about-head', cycles: 1.25, phase: 0.8, amp: 0.13, bunch: 1.6, period: 30, rough: 1.6, tall: 184,
+      fills: [],
+      ink: { lines: evenly(0.21, 0.92, 6, [0.55, 0.5, 0.4, 0.28, 0.14, 0.05]), color: '#0a414e', width: 3.4 },
     },
     rays: {
-      color: '#dcfff2',
-      source: [0.56, -0.5],
+      color: '#c9f3ea',
+      source: [0.56, -1.1],
       beams: [
-        { angle: -38, spread: 5, light: 0.5 }, { angle: -25, spread: 4, light: 0.8 }, { angle: -13, spread: 5.5, light: 1 },
-        { angle: -2, spread: 3.5, light: 0.75 }, { angle: 7, spread: 4.5, light: 1 }, { angle: 18, spread: 3.5, light: 0.7 },
-        { angle: 29, spread: 5.5, light: 0.85 }, { angle: 42, spread: 4.5, light: 0.5 },
+        { angle: -33, spread: 13, light: 0.5 }, { angle: -17, spread: 11, light: 0.8 }, { angle: -3, spread: 12, light: 1 },
+        { angle: 12, spread: 10, light: 0.75 }, { angle: 27, spread: 14, light: 0.6 },
       ],
-      fade: [[0, 0.45], [0.17, 0.1], [0.55, 0.07], [1, 0]],
+      // From nothing at the waterline, and weak again where the text starts.
+      fade: [[0, 0], [0.1, 0.13], [0.2, 0.06], [0.5, 0.05], [1, 0]],
     },
-    glints: { color: '#dcfff3', count: 110, flow: { cycles: 1.7, phase: 0.6, amp: 0.05, bunch: 6, period: 17 } },
     passer: { painting: 'fish', mirror: true },
     far: [
-      { name: 'about-far-fish-1', painting: 'fish', opacity: 0.38, ...swim, period: 67, reach: -0.5, wiggle: { ...paintedTail, period: 2.4 } },
-      { name: 'about-far-fish-2', painting: 'fish', opacity: 0.28, ...swim, period: 83, reach: 0.4, wiggle: { ...paintedTail, period: 2.9 } },
+      { name: 'about-far-fish-1', painting: 'fish', opacity: 0.38, ...cross(-1, 0.5, 140), wiggle: { ...paintedTail, period: 2.4 } },
+      { name: 'about-far-fish-2', painting: 'fish', opacity: 0.28, ...cross(1, 0.1, 170), wiggle: { ...paintedTail, period: 2.9 } },
     ],
     // One face, so few of them: near, far, and between the two.
     creatures: [
-      { name: 'about-fish-1', painting: 'fish', ...swim, period: 29, reach: 0.22, wiggle: { ...paintedTail, period: 1.7 } },
-      { name: 'about-fish-2', painting: 'fish', light: 0.8, ...swim, period: 41, reach: -0.35, wiggle: { ...paintedTail, period: 1.3 } },
-      { name: 'about-fish-3', painting: 'fish', light: 0.9, ...swim, period: 23, reach: -0.3, wiggle: { ...paintedTail, period: 1.5 } },
+      { name: 'about-fish-1', painting: 'fish', mirror: true, ...hover(11, 0.05, 2.5), wiggle: { ...paintedTail, period: 1.7 } },
+      { name: 'about-fish-2', painting: 'fish', light: 0.8, ...hover(8, 0.07, 3), wiggle: { ...paintedTail, period: 1.3 } },
+      { name: 'about-fish-3', painting: 'fish', light: 0.9, ...hover(9.5, 0.06, 3), wiggle: { ...paintedTail, period: 1.5 } },
       { name: 'about-bubbles', kind: 'bubbles', colors: ['#e4fff5', '#ffffff', '#bfeee6', '#d6f5ee'], motion: 'bob', period: 9, reach: 0.08, turn: 2, root: CENTRE },
     ],
   },
@@ -213,19 +269,19 @@ export const scenes: Scene[] = [
     water: ['#97406a', '#83385f', '#4c2452'],
     muted: '#f8dfe4',
     accent: '#ffb08e',
-    curtain: curtain('experience', PLUM_INK, ['#f3ab88', '#d9707c', '#dd7488', '#b14e76', '#b24f78', '#97406a'], { cycles: 1.15, phase: 5.2, period: 34 }),
+    curtain: curtain('experience', '#4a1438', ['#f3ab88', '#d9707c', '#dd7488', '#b14e76', '#b24f78', '#97406a'], { cycles: 1.15, phase: 5.2, period: 34 }),
     riders: [
-      { name: 'reef-fish-1', painting: 'fish', ...swim, period: 15, reach: 0.2, level: 0.27, start: 0.13, crossing: 95, wiggle: { ...paintedTail, period: 1.2 } },
-      { name: 'reef-fish-2', painting: 'fish', light: 0.9, ...swim, period: 17, reach: 0.2, level: 0.45, start: 0.61, crossing: 130, wiggle: { ...paintedTail, period: 1.5 } },
+      { name: 'reef-fish-1', painting: 'fish', ...cross(1, 0.13, 95), level: 0.27, wiggle: { ...paintedTail, period: 1.2 } },
+      { name: 'reef-fish-2', painting: 'fish', light: 0.9, ...cross(1, 0.61, 130), level: 0.45, wiggle: { ...paintedTail, period: 1.5 } },
     ],
     body: {
-      name: 'experience-body', cycles: 1.05, phase: 2.6, amp: 0.05, bunch: 9.5, period: 56,
+      name: 'experience-body', cycles: 1.05, phase: 2.6, bunch: 3, period: 56, ...quiet,
       fills: [
-        { at: 0.34, color: '#45204c', opacity: 0.2 },
-        { at: 0.56, color: '#3f1d49', opacity: 0.26 },
-        { at: 0.76, color: '#371a43', opacity: 0.34 },
+        { at: 0.2, color: '#9a4d78', opacity: 0.3 },
+        { at: 0.36, color: '#642a58', opacity: 0.45 },
+        { at: 0.56, color: '#6d3d70', opacity: 0.4 },
+        { at: 0.76, color: '#3f1d49', opacity: 0.45 },
       ],
-      ink: { from: 0.2, to: 1, count: 25, color: '#2b0f2c', width: 1.6, fade: [0.12, 0.13, 0.12, 0.11, 0.12, 0.25, 0.6, 0.7], margins: 0.5 },
     },
     passer: { painting: 'squid-coral', mirror: true, tilt: 70 },
     far: [
@@ -245,29 +301,28 @@ export const scenes: Scene[] = [
     water: ['#0d4453', '#0a3947', '#072936'],
     muted: '#a9cdd3',
     accent: '#f0906f',
-    curtain: curtain('systems', '#071f2a', ['#7d74a8', '#3d6f86', '#3f7f90', '#1d5867', '#1d5c6b', '#0d4453'], { cycles: 1.3, phase: 1.1, period: 40 }),
+    curtain: curtain('systems', '#1a2547', ['#7d74a8', '#3d6f86', '#3f7f90', '#1d5867', '#1d5c6b', '#0d4453'], { cycles: 1.3, phase: 1.1, period: 40 }),
     riders: [
-      { name: 'systems-far-barracuda', painting: 'barracuda', opacity: 0.4, ...swim, period: 31, reach: 0.12, level: 0.3, start: 0.33, crossing: 210, wiggle: { ...longTail, period: 3.2 } },
-      { name: 'systems-barracuda', painting: 'barracuda', light: 0.95, ...swim, period: 23, reach: 0.12, level: 0.42, start: 0.62, crossing: 130, wiggle: { ...longTail, period: 2.2 } },
+      { name: 'systems-far-barracuda', painting: 'barracuda', opacity: 0.4, ...cross(1, 0.33, 210), level: 0.3, wiggle: { ...longTail, period: 3.2 } },
+      { name: 'systems-barracuda', painting: 'barracuda', light: 0.95, ...cross(1, 0.62, 130), level: 0.42, wiggle: { ...longTail, period: 2.2 } },
     ],
     // Long and slow.
     body: {
-      name: 'systems-body', cycles: 0.55, phase: 4.1, amp: 0.05, bunch: 11, period: 95,
+      name: 'systems-body', cycles: 0.55, phase: 4.1, bunch: 11, period: 95, ...quiet,
       fills: [
         { at: 0.3, color: '#05222e', opacity: 0.24 },
         { at: 0.55, color: '#05202b', opacity: 0.3 },
         { at: 0.8, color: '#041a24', opacity: 0.4 },
       ],
-      ink: { from: 0.12, to: 1, count: 26, color: '#02161f', width: 1.8, fade: [0.3, 0.2, 0.2, 0.2, 0.2, 0.25, 0.5, 0.8], margins: 0.7 },
     },
     passer: { painting: 'barracuda', mirror: true },
     far: [
-      { name: 'deep-far-barracuda', painting: 'barracuda', opacity: 0.32, ...swim, period: 79, reach: -0.3, wiggle: { ...longTail, period: 3.6 } },
+      { name: 'deep-far-barracuda', painting: 'barracuda', opacity: 0.32, ...cross(-1, 0.45, 150), wiggle: { ...longTail, period: 3.6 } },
     ],
     creatures: [
       { name: 'deep-octopus', painting: 'octopus', light: 0.94, motion: 'bob', period: 14, reach: 0.06, turn: 3, root: CENTRE, wiggle: { along: 'y', still: 0, amp: 0.07, cycles: 0.6, period: 5 } },
       { name: 'deep-bubbles', kind: 'bubbles', colors: ['#a9d6da', '#ffffff', '#a9d6da', '#a9d6da'], motion: 'bob', period: 9, reach: 0.08, turn: 2, root: CENTRE },
-      { name: 'deep-barracuda', painting: 'barracuda', light: 0.85, ...swim, period: 43, reach: 0.18, wiggle: { ...longTail, period: 2.5 } },
+      { name: 'deep-barracuda', painting: 'barracuda', light: 0.85, mirror: true, ...hover(13, 0.08, 2), wiggle: { ...longTail, period: 2.5 } },
     ],
   },
   {
@@ -275,22 +330,20 @@ export const scenes: Scene[] = [
     water: ['#2b1e4c', '#231741', '#190f33'],
     muted: '#c9bdec',
     accent: '#e58c86',
-    curtain: curtain('skills', '#0e0a26', ['#3f6a86', '#3b4a80', '#443f7d', '#352c62', '#372b63', '#2b1e4c'], { cycles: 1.0, phase: 3.4, period: 52 }),
+    curtain: curtain('skills', '#15123a', ['#3f6a86', '#3b4a80', '#443f7d', '#352c62', '#372b63', '#2b1e4c'], { cycles: 1.0, phase: 3.4, period: 52 }),
     riders: [
-      { name: 'skills-barracuda', painting: 'barracuda', opacity: 0.5, ...swim, period: 29, reach: 0.12, level: 0.4, start: 0.4, crossing: 190, wiggle: { ...longTail, period: 2.8 } },
+      { name: 'skills-barracuda', painting: 'barracuda', opacity: 0.5, ...cross(1, 0.4, 190), level: 0.4, wiggle: { ...longTail, period: 2.8 } },
     ],
-    // Few lines, far apart.
     body: {
-      name: 'skills-body', cycles: 0.8, phase: 0.3, amp: 0.07, bunch: 7, period: 80,
+      name: 'skills-body', cycles: 0.8, phase: 0.3, bunch: 7, period: 80, ...quiet,
       fills: [{ at: 0.45, color: '#120a2a', opacity: 0.3 }, { at: 0.75, color: '#0f0825', opacity: 0.4 }],
-      ink: { from: 0.16, to: 0.98, count: 10, color: '#0b0620', width: 1.8, fade: [0.3, 0.25, 0.25, 0.4, 0.8], margins: 0.7 },
     },
     far: [
       { name: 'dusk-far-kelp', painting: 'kelp-left', opacity: 0.3, ...sway, wiggle: { ...stem, period: 21 } },
-      { name: 'dusk-far-barracuda', painting: 'barracuda', opacity: 0.35, ...swim, period: 73, reach: 0.25, wiggle: { ...longTail, period: 3.4 } },
+      { name: 'dusk-far-barracuda', painting: 'barracuda', opacity: 0.35, ...cross(1, 0.73, 170), wiggle: { ...longTail, period: 3.4 } },
     ],
     creatures: [
-      { name: 'dusk-barracuda', painting: 'barracuda', light: 0.78, ...swim, period: 47, reach: -0.14, wiggle: { ...longTail, period: 2.6 } },
+      { name: 'dusk-barracuda', painting: 'barracuda', light: 0.78, ...hover(15, 0.06, 1.5), wiggle: { ...longTail, period: 2.6 } },
     ],
   },
   {
@@ -298,15 +351,14 @@ export const scenes: Scene[] = [
     water: ['#11173a', '#0c112c', '#080b1f'],
     muted: '#aeb9e0',
     accent: '#e58c86',
-    curtain: curtain('testimonial', '#060818', ['#4b4084', '#2f2c66', '#2d3069', '#1d2250', '#1d2350', '#11173a'], { cycles: 1.2, phase: 0.2, period: 60 }),
+    curtain: curtain('testimonial', '#0b0d2b', ['#4b4084', '#2f2c66', '#2d3069', '#1d2250', '#1d2350', '#11173a'], { cycles: 1.2, phase: 0.2, period: 60 }),
     body: {
-      name: 'testimonial-body', cycles: 0.7, phase: 5, amp: 0.06, bunch: 8, period: 100,
+      name: 'testimonial-body', cycles: 0.7, phase: 5, bunch: 8, period: 100, ...quiet,
       fills: [{ at: 0.5, color: '#04060f', opacity: 0.35 }],
-      ink: { from: 0.2, to: 1, count: 12, color: '#03050f', width: 1.8, fade: [0.4, 0.3, 0.3, 0.6, 0.9], margins: 0.8 },
     },
     far: [
       // The largest of all.
-      { name: 'far-whale', painting: 'whale', light: 0.8, opacity: 0.5, ...swim, period: 110, reach: -0.06, wiggle: { ...longTail, amp: 0.06, period: 9 } },
+      { name: 'far-whale', painting: 'whale', light: 0.8, opacity: 0.5, ...hover(24, 0.04, 1), wiggle: { ...longTail, amp: 0.06, period: 9 } },
       { name: 'far-jelly', painting: 'jellyfish-2', opacity: 0.3, motion: 'bob', period: 21, reach: 0.05, turn: 3, root: CENTRE, wiggle: { ...drape, period: 9 } },
     ],
     // Each glow keeps the middle of its jellyfish: its box is a little shorter, so its reach is a little larger.
@@ -322,12 +374,12 @@ export const scenes: Scene[] = [
     water: ['#081521', '#061019', '#040a10'],
     muted: '#9bbac2',
     accent: '#d8694c',
-    curtain: curtain('contact', '#02060c', ['#28305c', '#1a2a48', '#182c44', '#0f2031', '#0f2232', '#081521'], { cycles: 0.9, phase: 2.5, period: 70 }),
+    curtain: curtain('contact', '#040a14', ['#28305c', '#1a2a48', '#182c44', '#0f2031', '#0f2232', '#081521'], { cycles: 0.9, phase: 2.5, period: 70 }),
     body: {
-      name: 'contact-body', cycles: 0.75, phase: 1.9, amp: 0.025, bunch: 10, period: 140,
+      name: 'contact-body', cycles: 0.75, phase: 1.9, amp: 0.025, bunch: 10, period: 140, rough: 1.5, tall: 760,
       // The floor itself.
       fills: [{ at: 0.88, color: '#132a35', low: '#0b1a22' }],
-      ink: { from: 0.88, to: 0.97, count: 4, color: '#010408', width: 1.8, fade: [0.9, 0.7, 0.6] },
+      ink: { lines: evenly(0.88, 0.97, 4, [0.9, 0.7, 0.6]), color: '#010408', width: 3.4 },
     },
     far: [
       { name: 'floor-far-kelp-1', painting: 'kelp-right', opacity: 0.3, mirror: true, ...sway, wiggle: { ...stem, period: 23 } },
@@ -341,59 +393,30 @@ export const scenes: Scene[] = [
   },
 ];
 
-/** 1 as it was drawn, -1 turned over, so that a swimmer looks where it goes. */
+/** 1 as it was drawn, -1 turned over, so that one that crosses looks where it goes. */
 export function faceOf(creature: Creature) {
-  if (creature.motion !== 'swim') return creature.mirror ? -1 : 1;
-  const heading = 'painting' in creature ? paintings[creature.painting].heading : 1;
-  return Math.sign(creature.reach) * heading;
+  if (!creature.route) return creature.mirror ? -1 : 1;
+  return creature.route.heading * ('painting' in creature ? paintings[creature.painting].heading : 1);
 }
+
+/** Left edge of a creature that crosses, in the units of `page` and `width`. */
+export function crossAt({ start, crossing, heading }: Route, page: number, width: number, seconds = 0) {
+  const gone = start + seconds / crossing;
+  const share = gone - Math.floor(gone);
+  // Half a width out of view at each end.
+  return (heading > 0 ? share : 1 - share) * (page + 2 * width) - 1.5 * width;
+}
+
+/** The light of all beams at an angle from straight down, in degrees. The beams overlap. */
+export const rayAt = ({ beams }: Rays, angle: number) => beams.reduce((sum, beam) => {
+  const near = Math.max(0, 1 - Math.abs(angle - beam.angle) / beam.spread);
+  return sum + beam.light * near * near * (3 - 2 * near);
+}, 0);
 
 /** All that lives in a scene, but not the one that swims over its title. */
 export const animalsOf = ({ riders = [], far = [], creatures = [] }: Scene): Creature[] => [...riders, ...far, ...creatures];
 
 export const sceneOf = (id: string) => scenes.find((scene) => scene.id === id)!;
-
-export interface Glint {
-  x: number;
-  y: number;
-  /** Shares of the box's width and height. */
-  length: number;
-  thickness: number;
-  light: number;
-}
-
-/** The same patches every time: a fixed seed keeps the page and the canvas alike. */
-export function placeGlints({ count }: Glints): Glint[] {
-  let seed = 7;
-  const next = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
-  return Array.from({ length: count }, (_, i) => {
-    // Row by row, from wide patches that run into each other to small ones far apart.
-    const depth = ((i + next()) / count) ** 1.25;
-    const x = next() * 1.1 - 0.05;
-    const centre = Math.exp(-(((x - 0.56) / 0.34) ** 2));
-    return {
-      x,
-      y: 0.02 + depth * 0.84,
-      length: (0.09 + 0.15 * next()) * (1 - 0.72 * depth),
-      thickness: (0.09 + 0.1 * next()) * (1 - 0.72 * depth),
-      light: (0.3 + 0.35 * next()) * (0.35 + 0.65 * centre) * (1 - 0.7 * depth),
-    };
-  });
-}
-
-/** How strong each line of ink is, and how strong at the sides of the page. */
-export function inkLevels({ from, to, count, fade, pack = 1, margins = 0 }: Ink) {
-  return Array.from({ length: count }, (_, i) => {
-    const share = count > 1 ? i / (count - 1) : 0;
-    const step = share * (fade.length - 1);
-    const low = Math.min(Math.floor(step), fade.length - 2);
-    const middle = fade[low] + (fade[low + 1] - fade[low]) * (step - low);
-    return { v: from + (to - from) * share ** pack, middle, side: Math.max(middle, margins) };
-  });
-}
 
 /** Colours of a section, for the stylesheet. */
 export function sceneStyle(id: string) {
