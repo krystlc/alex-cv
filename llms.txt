@@ -1,14 +1,18 @@
 # Alex Valle — Senior Frontend Engineer
 
-> React, Vue, full-stack and AI agents. 8+ yrs crafting web worlds. Available for Q1 Projects.
+> Deterministic harnesses for non-deterministic systems. React, Vue, R3F, and spec-driven AI agents. 8+ years in frontend engineering. Available for Q1 2027.
 
 ## About
 
-I’m Alex Valle, a Senior Frontend Engineer who loves turning complex product ideas into interfaces that feel warm, fast, and unmistakably human.
+I’m Alex Valle, a senior frontend engineer. I turn complex product requirements into fast, accessible interfaces. My work includes point-of-sale, defense and booking systems.
 
-Over the past eight years I’ve led design systems, React and Vue architectures, and full-stack TypeScript platforms—balancing playful motion with rock-solid accessibility.
+Over the past eight years I’ve led design systems, React and Vue architectures, and full-stack TypeScript platforms, balancing motion design with WCAG accessibility.
 
-Today I also orchestrate AI coding agents: splitting work across subagents, matching each task to the right model, and keeping token use lean.
+I also direct AI coding agents from an approved spec: work split across subagents, each task routed to a suitable model, automated checks, and human approval before merge.
+
+## Availability
+
+Available for Q1 2027. Open to senior frontend and design-system roles for Q1 2027, or a technical conversation.
 
 ## Experience
 
@@ -16,28 +20,68 @@ Today I also orchestrate AI coding agents: splitting work across subagents, matc
 
 Stack: React, GraphQL, React Native
 
-Deliver real-time point-of-sale features end to end, and spearheaded the authentication revamp for PCI compliance.
+Deliver real-time point-of-sale features end to end. Led the authentication overhaul for PCI compliance.
 
 ### Software Engineer, [TheIncLab](https://www.linkedin.com/company/the-inc-lab)
 
 Stack: React, TypeScript
 
-Delivered mission-critical software for the Department of Defense, and acted as technical lead for junior developers.
+Delivered mission-critical software for the Department of Defense. Served as technical lead for junior developers.
 
 ### Frontend Engineer, [The WELL](https://www.linkedin.com/company/well1)
 
 Stack: Nuxt, PostgreSQL, Redis
 
-Engineered a high-traffic booking system with real-time availability, and directed the frontend roadmap.
+Built a high-traffic booking system with real-time availability. Directed the frontend roadmap.
+
+## Systems
+
+### Real-time point of sale, SuperSonic POS
+
+- Stack: React, GraphQL, React Native
+- Role: Senior Software Engineer
+- Outcome: Real-time features end to end; led the authentication overhaul for PCI compliance.
+
+### Department of Defense software, TheIncLab
+
+- Stack: React, TypeScript
+- Role: Software Engineer
+- Outcome: Delivered mission-critical software; served as technical lead for junior developers.
+
+### Booking system, The WELL
+
+- Stack: Nuxt, PostgreSQL, Redis
+- Role: Frontend Engineer
+- Outcome: Built high-traffic booking with real-time availability; directed the frontend roadmap.
+
+### This site
+
+- Stack: React, Tailwind CSS, R3F
+- Outcome: Prerendered static site. One typed content source generates the page, JSON-LD, llms.txt and resume.md; WebGL loads after first paint.
+
+### Spec-Driven Agent Workflow
+
+- Stack: Claude Code, Firstmate, no-mistakes, SPEC.md
+- Role: Designer & operator
+- Outcome: Directs AI agents through an approved spec, isolated workspaces and automated checks; no change merges without human approval.
+
+## AI-agent workflow
+
+Directs AI agents through an approved spec, isolated workspaces and automated checks; no change merges without human approval.
+
+- Role: Designer & operator
+- Tools used: Claude Code, Firstmate, no-mistakes, SPEC.md
+- Practices: Agent Orchestration, Subagents, Codex & herdr, MCP, Model Routing, Token Efficiency
+- Source: [the spec for this site](https://github.com/krystlc/alex-cv/blob/main/SPEC.md) and [its commit history](https://github.com/krystlc/alex-cv/commits/main)
 
 ## Skills
 
-- **AI:** Orchestration, Subagents, Codex & herdr, MCP Practices, Model Routing, Token Efficiency
-- **Systems:** MCP Practices, TypeScript, Design Systems, Tailwind CSS, WCAG A11y, GraphQL, Nest.js, Netlify & Vercel
-- **Frontend:** React, TypeScript, Vue & Nuxt, Svelte, Design Systems, Tailwind CSS, WCAG A11y, Web Motion, React Native, CesiumJS, TanStack & Zod
-- **Full-Stack:** React, TypeScript, Vue & Nuxt, Node.js, GraphQL, PostgreSQL, Nest.js, TanStack & Zod, Netlify & Vercel
+- **AI:** Agent Orchestration, Subagents, Codex & herdr, MCP, Model Routing, Token Efficiency
+- **Frontend:** React, TypeScript, Vue & Nuxt, Svelte, Design Systems, Tailwind CSS, WCAG Accessibility, Web Animation, React Native, CesiumJS, TanStack & Zod
+- **Systems:** GraphQL, NestJS, Netlify & Vercel
+- **Full-Stack:** Node.js, PostgreSQL
 
-## Recommendations
+## Recommendation
 
 > “I can confidently say he’s an exceptional software engineer with a rare combination of technical expertise, business acumen, and a people-focused approach to problem-solving.”
 
@@ -49,9 +93,8 @@ Engineered a high-traffic booking system with real-time availability, and direct
 
 ## Contact
 
-Open to Q1 senior frontend & design-system roles, or a friendly chat over coastal tea.
-
 - Email: [alex.valle@gmail.com](mailto:alex.valle@gmail.com)
 - GitHub: [https://github.com/krystlc](https://github.com/krystlc)
 - LinkedIn: [https://www.linkedin.com/in/alexv](https://www.linkedin.com/in/alexv)
 - Website: [https://krystlc.github.io/alex-cv/](https://krystlc.github.io/alex-cv/)
+- Resume: [https://krystlc.github.io/alex-cv/resume.md](https://krystlc.github.io/alex-cv/resume.md)
